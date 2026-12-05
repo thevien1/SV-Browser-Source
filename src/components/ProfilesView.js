@@ -111,6 +111,8 @@ export class ProfilesViewComponent {
             <option value="name_desc" ${this.filter.sort === 'name_desc' ? 'selected' : ''}>Tên / STT [050 -> 001 (Z -> A)]</option>
             <option value="newest" ${this.filter.sort === 'newest' ? 'selected' : ''}>Ngày tạo [Mới -> Cũ]</option>
             <option value="oldest" ${this.filter.sort === 'oldest' ? 'selected' : ''}>Ngày tạo [Cũ -> Mới]</option>
+            <option value="last_run_desc" ${this.filter.sort === 'last_run_desc' ? 'selected' : ''}>Lần mở cuối [Mới nhất trước]</option>
+            <option value="last_run_asc" ${this.filter.sort === 'last_run_asc' ? 'selected' : ''}>Lần mở cuối [Cũ nhất trước]</option>
             <option value="custom" ${this.filter.sort === 'custom' ? 'selected' : ''}>Tùy chỉnh (Thứ tự kéo thả)</option>
           </select>
 
@@ -238,7 +240,7 @@ export class ProfilesViewComponent {
                   </button>
                 </div>
               </th>
-              <th style="width: 105px; white-space: nowrap;">Lần chạy cuối</th>
+              <th style="width: 165px; white-space: nowrap;">Lần chạy cuối</th>
               <th style="min-width: 190px; width: 22%;">
                 <div style="display: flex; align-items: center; justify-content: space-between;">
                   <span>Tags</span>
@@ -2200,7 +2202,7 @@ export class ProfilesViewComponent {
         if (window.api && window.api.launchProfile) {
           const res = await window.api.launchProfile(id, index ? parseInt(index, 10) : null);
           if (res && res.success) {
-            this.updateProfileStatus(id, true);
+            this.updateProfileStatus(id, true, res.lastRunAt);
           } else {
             // Hiển thị thông báo nếu proxy không hoạt động hoặc lỗi
             alert(res?.message || 'Không thể mở profile do lỗi kết nối!');
@@ -2773,12 +2775,7 @@ export class ProfilesViewComponent {
     }
   }
 
-  renderTableRows() {
-    enhanceSelects(this.container);
-    const tbody = this.container.querySelector('#profiles-tbody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-
+  getFilteredProfiles() {
     // Filter
     let filtered = this.profiles.filter(p => {
       if (this.filter.search && this.filter.search.trim()) {
@@ -2859,7 +2856,14 @@ export class ProfilesViewComponent {
     });
 
     // Sort
-    if (this.filter.sort === 'newest') {
+    if (this.filter.sort === 'last_run_desc' || this.filter.sort === 'last_run_asc') {
+      const direction = this.filter.sort === 'last_run_desc' ? -1 : 1;
+      filtered.sort((a, b) => {
+        const first = this.getLastRunTimestamp(a), second = this.getLastRunTimestamp(b);
+        if (!first || !second) return first ? -1 : second ? 1 : 0;
+        return direction * (first - second);
+      });
+    } else if (this.filter.sort === 'newest') {
       filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     } else if (this.filter.sort === 'oldest') {
       filtered.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
@@ -2871,6 +2875,15 @@ export class ProfilesViewComponent {
       filtered.sort((a, b) => (a.order || a.customOrder || 0) - (b.order || b.customOrder || 0));
     }
 
+    return filtered;
+  }
+
+  renderTableRows() {
+    enhanceSelects(this.container);
+    const tbody = this.container.querySelector('#profiles-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const filtered = this.getFilteredProfiles();
     this.filteredProfiles = filtered;
 
     const totalCount = filtered.length;
@@ -3012,7 +3025,7 @@ export class ProfilesViewComponent {
           ${this.getStatusHtml(p, isRunning)}
         </td>
         <td style="color: var(--text-muted); font-size: 12.5px;">
-          <span title="Lần chạy gần nhất">⏱ ${this.escape(p.lastRun || 'Chưa chạy')}</span>
+          <span title="Thời gian mở profile thành công gần nhất">⏱ ${this.escape(this.formatLastRun(p))}</span>
         </td>
         <td class="col-tags">
           ${this.getTagDisplay(p.tags, p.id, p.name)}
@@ -3398,12 +3411,29 @@ export class ProfilesViewComponent {
     }
   }
 
-  updateProfileStatus(profileId, isRunning) {
+  getLastRunTimestamp(profile) {
+    const value = profile.lastRunAt || profile.lastRun;
+    // Legacy relative labels such as "1s" and "Vừa xong" contain no actual date.
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value))) return 0;
+    const timestamp = typeof value === 'number' ? value : Date.parse(value);
+    return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : 0;
+  }
+
+  formatLastRun(profile) {
+    const timestamp = this.getLastRunTimestamp(profile);
+    if (!timestamp) return !profile.lastRun || profile.lastRun === 'Chưa chạy' ? 'Chưa chạy' : 'Chưa ghi nhận thời gian';
+    return new Intl.DateTimeFormat('vi-VN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(timestamp);
+  }
+
+  updateProfileStatus(profileId, isRunning, lastRunAt) {
     this.cleanupStatuses?.delete(profileId);
     const p = this.profiles.find(item => item.id === profileId);
     if (p) {
       p.status = isRunning ? 'running' : 'ready';
-      if (isRunning) p.lastRun = '1s';
+      if (isRunning && this.getLastRunTimestamp({ lastRunAt })) {
+        p.lastRunAt = lastRunAt;
+        p.lastRun = lastRunAt;
+      }
       this.renderTableRows();
     }
   }

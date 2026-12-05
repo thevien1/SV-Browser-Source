@@ -123,7 +123,7 @@ const GUIDE_SECTIONS = [
  ]},
  {id:'profiles-list',title:'9. Danh sách Profiles — tìm kiếm, lọc, chọn và mở/đóng',intro:'Thanh lọc thay đổi danh sách hiển thị; thanh thao tác hàng loạt làm việc với các profile đã được chọn.',api:'profiles-list',items:[
   ['Tìm kiếm và bộ lọc','Nhập tên/proxy, chọn nhóm, tag hoặc trạng thái proxy để thu hẹp danh sách. Xóa giá trị lọc để xem lại toàn bộ.','Ví dụ: nhóm Dự án A + tag US. Bộ lọc không tự kiểm tra lại IP.'],
-  ['Sắp xếp','Chọn tên tăng/giảm, ngày tạo mới/cũ hoặc thứ tự tùy chỉnh. Ở chế độ tùy chỉnh, dùng tay kéo để đổi vị trí theo khả năng của bảng.','Không nhầm thứ tự bảng với thứ tự file trong thư mục dữ liệu.'],
+  ['Sắp xếp','Chọn tên tăng/giảm, ngày tạo mới/cũ, lần mở cuối mới nhất/cũ nhất trước hoặc thứ tự tùy chỉnh. Lần mở cuối chỉ cập nhật khi mở profile thành công từ giao diện hoặc API; hồ sơ chưa có thời gian được xếp cuối.','Cột Lần chạy cuối hiển thị ngày giờ mở gần nhất theo múi giờ máy. Dữ liệu cũ chỉ lưu “Vừa xong”/“1s” cần mở lại để ghi nhận thời điểm thật. Ở chế độ tùy chỉnh, dùng tay kéo để đổi vị trí.'],
   ['Chọn profile và phân trang','Tick từng dòng hoặc checkbox đầu bảng; kiểm tra số profile đang chọn. Chọn số bản ghi mỗi trang và dùng nút chuyển trang.','Bỏ chọn bằng dấu ×. Kiểm tra lại tập được chọn trước thao tác xóa hoặc sửa hàng loạt.'],
   ['Mở và Đóng','Bấm Mở ở từng dòng hoặc chọn nhiều dòng rồi bấm Mở/Đóng trên thanh công cụ. Chờ trạng thái/thông báo hoàn tất.','Mở có thể dừng vì proxy lỗi, thiếu engine hoặc cấu hình không hợp lệ. Đóng không xóa profile.'],
   ['Ghi chú và Tags ngay trong bảng','Bấm biểu tượng sửa ở cột Ghi chú hoặc Tags để cập nhật thông tin quản lý mà không cần mở lại toàn bộ form.','Ví dụ: đổi ghi chú thành “Đã xử lý”; thêm tag “done”.'],

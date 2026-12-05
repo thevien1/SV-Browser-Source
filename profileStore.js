@@ -837,6 +837,9 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
 
       const cloned = {
         ...original,
+        lastRunAt: null,
+        lastRun: 'Chưa chạy',
+        status: 'ready',
         id: newId,
         name: clonedName,
         proxy: assignedProxy,

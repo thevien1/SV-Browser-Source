@@ -1067,11 +1067,13 @@ try {
         this.emit('profile-closed', { profileId, error: err.message });
       });
 
-      this.emit('profile-opened', { profileId, pid: child.pid, debugPort, badgeNumber: badgeNum, isHeadless: !!isHeadless, source: options?.source || 'app', profileName: profile.name || profileId });
+      const lastRunAt = new Date().toISOString();
+      this.emit('profile-opened', { profileId, lastRunAt, pid: child.pid, debugPort, badgeNumber: badgeNum, isHeadless: !!isHeadless, source: options?.source || 'app', profileName: profile.name || profileId });
       return {
         success: true,
         pid: child.pid,
         profile_id: profileId,
+        lastRunAt,
         is_incognito: isIncognito,
         is_headless: isHeadless,
         profileIndex: badgeNum,

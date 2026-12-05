@@ -170,7 +170,7 @@ class App {
     // 5. Đăng ký lắng nghe sự kiện thay đổi trạng thái Profile từ Backend
     if (window.api && window.api.onProfileStatusChanged) {
       window.api.onProfileStatusChanged((data) => {
-        this.profilesView.updateProfileStatus(data.profileId, data.isRunning);
+        this.profilesView.updateProfileStatus(data.profileId, data.isRunning, data.lastRunAt);
       });
     }
 
