@@ -543,6 +543,7 @@ class BrowserLauncher extends EventEmitter {
       }
     }
     let args = [];
+    let maximizeNative = false;
 
     if (type === 'firefox' || type === 'mullvad') {
       args = [
@@ -908,6 +909,8 @@ try {
       args.push('about:blank');
 
       // 6. Options từ API (window_size, window_pos, window_scale, addition_args)
+      maximizeNative = !isHeadless && originalProfile.software?.screen === '-1x-1' && !options?.window_size && !options?.window_pos;
+      if (maximizeNative) args.push('--start-maximized');
       if (options && options.window_size) {
         args.push(`--window-size=${options.window_size}`);
       } else if (isHeadless) {
@@ -919,6 +922,8 @@ try {
       }
       if (options && options.window_scale) {
         args.push(`--force-device-scale-factor=${options.window_scale}`);
+      } else {
+        args.push('--force-device-scale-factor=1');
       }
       if (options && options.addition_args) {
         const extraArgs = options.addition_args.trim().split(/\s+/).filter(a => a.startsWith('--'));
@@ -965,7 +970,7 @@ try {
 
       if (type !== 'firefox' && type !== 'mullvad') {
         try {
-          runtime = await require('./profileRuntime').configureChromium(wsUrl, originalProfile, { ...options, startupUrls,limitBrowserSize:this.profileStore?.getSettings().limitBrowserSize!==false });
+          runtime = await require('./profileRuntime').configureChromium(wsUrl, originalProfile, { ...options, startupUrls, maximizeNative, limitBrowserSize:this.profileStore?.getSettings().limitBrowserSize!==false });
         } catch (error) {
           try { child.kill(); } catch {}
           if (proxyBridge) await proxyBridge.close();
@@ -1067,13 +1072,11 @@ try {
         this.emit('profile-closed', { profileId, error: err.message });
       });
 
-      const lastRunAt = new Date().toISOString();
-      this.emit('profile-opened', { profileId, lastRunAt, pid: child.pid, debugPort, badgeNumber: badgeNum, isHeadless: !!isHeadless, source: options?.source || 'app', profileName: profile.name || profileId });
+      this.emit('profile-opened', { profileId, pid: child.pid, debugPort, badgeNumber: badgeNum, isHeadless: !!isHeadless, source: options?.source || 'app', profileName: profile.name || profileId });
       return {
         success: true,
         pid: child.pid,
         profile_id: profileId,
-        lastRunAt,
         is_incognito: isIncognito,
         is_headless: isHeadless,
         profileIndex: badgeNum,

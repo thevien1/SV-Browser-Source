@@ -1909,6 +1909,7 @@ export class ModalsComponent {
     const randomScreen = screenOptions[Math.floor(Math.random() * screenOptions.length)];
     const screenSelect = this.container.querySelector('#sw-screen');
     if (screenSelect) screenSelect.value = randomScreen;
+    for (const select of [cpuSelect, ramSelect, screenSelect]) select?.prettySelect?.refresh();
 
     this.updateSummary();
   }
@@ -2536,6 +2537,7 @@ export class ModalsComponent {
       if (el && val !== undefined) {
         if(el.tagName==='SELECT'&&!Array.from(el.options).some(option=>option.value===String(val))){const option=document.createElement('option');option.value=String(val);option.textContent=String(val);el.append(option);}
         el.value=val;
+        el.prettySelect?.refresh();
       }
     };
     setSelect('#edit-hw-canvas', hw.canvas || 'Noise');
@@ -2644,6 +2646,7 @@ export class ModalsComponent {
     const randomScreen = screenOptions[Math.floor(Math.random() * screenOptions.length)];
     const screenSelect = this.container.querySelector('#edit-sw-screen');
     if (screenSelect) screenSelect.value = randomScreen;
+    for (const select of [cpuSelect, ramSelect, screenSelect]) select?.prettySelect?.refresh();
 
     this.updateEditSummary();
   }

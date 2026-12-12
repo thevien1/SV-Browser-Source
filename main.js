@@ -85,9 +85,6 @@ ipcMain.handle('profiles:get-history', (event, filters) => {
   return activityStore.list(filters || {});
 });
 browserLauncher.on('profile-opened', data => {
-  try {
-    profileStore.updateProfile(data.profileId, { lastRunAt: data.lastRunAt, lastRun: data.lastRunAt });
-  } catch (error) { console.error('Không lưu được thời gian mở profile:', error.message); }
   if (!activityStore) return;
   try {
     const profile = profileStore.getProfile(data.profileId);
@@ -158,7 +155,6 @@ function createWindow() {
       mainWindow.webContents.send('profile-status-changed', {
         profileId: data.profileId,
         isRunning: true,
-        lastRunAt: data.lastRunAt,
         pid: data.pid
       });
     }

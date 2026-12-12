@@ -42,6 +42,28 @@ async function limitWindowsToScreen(cdp,targetIds,width,height){
  }
 
 }
+async function applyInitialWindowLayout(cdp,targetIds,options={}) {
+ const pair=(value,positive)=>{
+  if(value===undefined||value===null||value==='')return null;
+  const match=String(value).trim().match(positive?/^(\d+)\s*[,x]\s*(\d+)$/:/^(-?\d+)\s*,\s*(-?\d+)$/);
+  if(!match||positive&&(+match[1]<1||+match[2]<1))throw Error(positive?'window_size không hợp lệ':'window_pos không hợp lệ');
+  return [+match[1],+match[2]];
+ };
+ const size=pair(options.window_size,true),position=pair(options.window_pos,false);
+ if(!size&&!position&&!options.maximizeNative)return false;
+ const seen=new Set();
+ for(const targetId of targetIds){
+  const {windowId,bounds}=await cdp.send('Browser.getWindowForTarget',{targetId});
+  if(seen.has(windowId))continue;seen.add(windowId);
+  if(!size&&!position&&options.maximizeNative){
+   await cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'maximized'}});continue;
+  }
+  if(bounds.windowState!=='normal')await cdp.send('Browser.setWindowBounds',{windowId,bounds:{windowState:'normal'}});
+  const layout={};if(size){layout.width=size[0];layout.height=size[1]}if(position){layout.left=position[0];layout.top=position[1]}
+  await cdp.send('Browser.setWindowBounds',{windowId,bounds:layout});
+ }
+ return true;
+}
 async function configureChromium(url, profile, options={}){
  const cdp=await CDP.connect(url);
  try {
@@ -155,7 +177,8 @@ async function configureChromium(url, profile, options={}){
  if(!pages.length){cdp.close();throw Error('Không tìm thấy trang để áp dụng cấu hình profile');}
  const actualUA=await evaluateWhenReady(cdp,{expression:'navigator.userAgent',returnByValue:true},pages[0].sessionId);
  const screen=String(sw.screen||'').match(/^(\d+)x(\d+)$/);
- if(screen&&options.limitBrowserSize!==false)await limitWindowsToScreen(cdp,pages.map(page=>page.targetInfo.targetId),+screen[1],+screen[2]);
+ const explicitLayout=await applyInitialWindowLayout(cdp,pages.map(page=>page.targetInfo.targetId),options);
+ if(!explicitLayout&&screen&&options.limitBrowserSize!==false)await limitWindowsToScreen(cdp,pages.map(page=>page.targetInfo.targetId),+screen[1],+screen[2]);
  const createPage=async(url,params={})=>{
   // Create a neutral document first. Some Mac Chromium builds start scripts
   // passed to Target.createTarget before the debugger can finish configuring.
@@ -179,4 +202,4 @@ async function configureChromium(url, profile, options={}){
  return {cdp,createPage,ua:actualUA.result.value,timezone,settingsApplied:true};
  } catch(error){cdp.close();throw error;}
 }
-module.exports={CDP,configureChromium,evaluateWhenReady,fitWindowBounds,limitWindowsToScreen};
+module.exports={CDP,configureChromium,evaluateWhenReady,fitWindowBounds,limitWindowsToScreen,applyInitialWindowLayout};

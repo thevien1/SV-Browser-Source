@@ -161,7 +161,21 @@ test('browser settings defaults map Real/Noise/Block, persist stable Random scre
  assert.deepEqual(browserDefaults(random,'stable-id'),browserDefaults(random,'stable-id'));
  assert.equal(browserDefaults(random,'id').hardware.canvas,'Block');assert.equal(browserDefaults(random,'id').software.language,'Auto');
  const own=applyBrowserDefaults({id:'id',hardware:{canvas:'Noise'},software:{screen:'1366x768',language:'ja-JP,ja'}},random);assert.equal(own.hardware.canvas,'Noise');assert.equal(own.software.screen,'1366x768');assert.equal(own.software.language,'ja-JP,ja');
+ assert.equal(applyBrowserDefaults({id:'real-screen',software:{screen:'-1x-1'}},random).software.screen,'-1x-1','Explicit native Screen must never be replaced by a global Random default');
  assert.throws(()=>validateBrowserSettings({canvasMode:'pretend'}),/không hợp lệ/);validateBrowserSettings(real);
+});
+
+test('explicit Window & Screen layout restores size/position once and native default sends no window commands',async()=>{
+ const {applyInitialWindowLayout}=require('../profileRuntime');let bounds={windowState:'maximized',width:1920,height:1080,left:0,top:0};const calls=[];
+ const cdp={send:async(method,params)=>{calls.push({method,params});if(method==='Browser.getWindowForTarget')return {windowId:7,bounds:{...bounds}};if(method==='Browser.setWindowBounds'){bounds={...bounds,...params.bounds};return {}};throw Error(method)}};
+ assert.equal(await applyInitialWindowLayout(cdp,['a'],{}),false);assert.equal(calls.length,0);
+ await applyInitialWindowLayout(cdp,['a','b'],{window_size:'960,1032',window_pos:'-960,0'});
+ assert.equal(bounds.width,960);assert.equal(bounds.height,1032);assert.equal(bounds.left,-960);assert.equal(bounds.top,0);assert.equal(bounds.windowState,'normal');
+ assert.equal(calls.filter(c=>c.method==='Browser.setWindowBounds').length,2);
+ bounds.width=1600;bounds.windowState='maximized';await new Promise(r=>setTimeout(r,100));assert.equal(bounds.width,1600);assert.equal(bounds.windowState,'maximized');
+ calls.length=0;bounds.windowState='normal';await applyInitialWindowLayout(cdp,['a','b'],{maximizeNative:true});assert.equal(bounds.windowState,'maximized');assert.equal(calls.filter(c=>c.method==='Browser.setWindowBounds').length,1);
+ await applyInitialWindowLayout(cdp,['a'],{maximizeNative:true,window_size:'960,1032',window_pos:'0,0'});assert.equal(bounds.windowState,'normal');assert.equal(bounds.width,960);assert.equal(bounds.height,1032);
+ await assert.rejects(applyInitialWindowLayout(cdp,['a'],{window_size:'bad'}),/window_size/);
 });
 
  test('profile menus preserve negative Auto labels and show engine capability reasons',()=>{

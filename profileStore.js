@@ -838,6 +838,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
       const cloned = {
         ...original,
         lastRunAt: null,
+        tagsUpdatedAt: null,
         lastRun: 'Chưa chạy',
         status: 'ready',
         id: newId,
@@ -867,6 +868,8 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
     if (index !== -1) {
       require('./profileConfig').validateProfile({...this.profiles[index],...data});
       const updateData = { ...data };
+      // The displayed time belongs to tag changes, never launch/status metadata.
+      for (const key of ['tagsUpdatedAt', 'lastRunAt', 'lastRun']) delete updateData[key];
       if (Object.hasOwn(data,'cookies')) require('./profileConfig').parseCookies(data.cookies);
       if (Object.hasOwn(data.software||{},'userAgent')) updateData.userAgent=require('./profileConfig').userAgent(data)||'Auto';
       if (Object.hasOwn(updateData, 'note') || Object.hasOwn(updateData, 'notes')) {
@@ -884,6 +887,16 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
         updateData.tags = this.ensureTags(updateData.tags);
       } else if (updateData.tag !== undefined) {
         updateData.tags = this.ensureTags(updateData.tag);
+      }
+      if (updateData.tags !== undefined) {
+        const normalize = value => [...new Set((Array.isArray(value) ? value : String(value || '').split(/[,;\n\r]+/))
+          .map(tag => String(typeof tag === 'object' ? tag?.name || '' : tag).trim()).filter(Boolean))].sort();
+        if (JSON.stringify(normalize(this.profiles[index].tags)) !== JSON.stringify(normalize(updateData.tags))) {
+          const timestamp = new Date().toISOString();
+          updateData.tagsUpdatedAt = timestamp;
+          updateData.lastRunAt = timestamp;
+          updateData.lastRun = timestamp;
+        }
       }
       if (updateData.group && typeof updateData.group === 'string' && updateData.group.trim()) {
         updateData.group = updateData.group.trim();

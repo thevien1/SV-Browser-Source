@@ -19,7 +19,7 @@ const exe=process.env.SV_CHROME_TEST_EXE || path.join(process.env.APPDATA,'sv-br
   assert.equal(opened.length,0,'Failed launches must not record an open time');
   const profile={id:'custom-settings',language:'fr-FR',browserType:'chrome',headless:true,startUrl:`http://127.0.0.1:${server.address().port}/`,software:{userAgent:'SV Test/1.0 Edg/999.1',language:'ja-JP,ja',timezone:'Asia/Tokyo',screen:'1366x768',webrtc:'Disable',geo:'Block'},hardware:{cpu:'4',ram:'16GB',canvas:'Noise',clientrect:'Noise',webglImg:'Noise',webglMeta:'Masked',audio:'Noise',font:'Masked',videoIn:'0',audioInOut:'2'},cookies:JSON.stringify([{name:'session',value:'fixture',domain:'127.0.0.1',path:'/',httpOnly:true},{name:'visible',value:'yes',domain:'127.0.0.1',path:'/'}])};
   const result=await launcher.launchProfile(profile,1);assert.equal(result.success,true,result.message);
-  assert.equal(opened.length,1);assert.equal(opened[0].lastRunAt,result.lastRunAt);assert.ok(Math.abs(Date.now()-Date.parse(result.lastRunAt))<10000);
+  assert.equal(opened.length,1);assert.equal(opened[0].lastRunAt,undefined);assert.equal(result.lastRunAt,undefined,'Opening must not produce a tag-update timestamp');
   for(let i=0;i<100&&!reports.length;i++)await new Promise(r=>setTimeout(r,100));
   const report=reports[0];assert.ok(report,'Browser report missing');assert.ok(!report.error,report.error);
   console.log(JSON.stringify(report));
@@ -85,7 +85,16 @@ const exe=process.env.SV_CHROME_TEST_EXE || path.join(process.env.APPDATA,'sv-br
   count=reports.length;globalSettings.limitBrowserSize=false;
   const unlimited={...auto,id:'screen-no-limit',hardware:{canvas:'Off'},software:{...auto.software,screen:'1366x768'}};const unlimitedResult=await launcher.launchProfile(unlimited,12,{window_size:'1600,900'});assert.equal(unlimitedResult.success,true,unlimitedResult.message);
   for(let i=0;i<100&&reports.length<=count;i++)await new Promise(r=>setTimeout(r,100));const unlimitedTargets=await launcher.getRunningInfo(unlimited.id).runtime.cdp.send('Target.getTargets');const unlimitedWindow=await launcher.getRunningInfo(unlimited.id).runtime.cdp.send('Browser.getWindowForTarget',{targetId:unlimitedTargets.targetInfos.find(t=>t.type==='page').targetId});assert.ok(unlimitedWindow.bounds.width>1366);assert.deepEqual(reports[count].screen,[1366,768]);
-  console.log('PASS: cookies/UA, Hardware/Software, WebRTC Real/Disable/BaseOnIp and iframe, Android/Mac ARM hints, Screen/viewport at startup and free resizing/maximize afterward, Real/no-limit, timezone/geolocation, New Tab');
+  if(process.platform==='win32'){
+   globalSettings.limitBrowserSize=true;
+   for(const screen of ['-1x-1','1366x768']){
+    const layoutProfile={...auto,id:'explicit-layout-'+screen,hardware:{canvas:'Off'},software:{...auto.software,screen}};
+    const layout=await launcher.launchProfile(layoutProfile,13,{window_size:'960,1032',window_pos:'20,30',window_scale:1});assert.equal(layout.success,true,layout.message);
+    const api=launcher.getRunningInfo(layoutProfile.id).runtime.cdp;const target=(await api.send('Target.getTargets')).targetInfos.find(t=>t.type==='page');
+    const window=await api.send('Browser.getWindowForTarget',{targetId:target.targetId});assert.equal(window.bounds.width,960);assert.equal(window.bounds.height,1032,'Explicit Window & Screen height must not be capped to profile Screen');assert.equal(window.bounds.left,20);assert.equal(window.bounds.top,30);
+   }
+  }
+  console.log('PASS: cookies/UA, Hardware/Software, WebRTC, Screen/default/native, explicit Window & Screen layout, manual resizing, timezone/geolocation, New Tab');
  }finally{
   launcher.closeAllProfiles();server.closeAllConnections();await new Promise(r=>server.close(r));
   for(let attempt=0;;attempt++){try{fs.rmSync(root,{recursive:true,force:true});break;}catch(error){if(attempt>=30)throw error;await new Promise(r=>setTimeout(r,250));}}
