@@ -742,7 +742,7 @@ ipcMain.handle('browser:get-cores', async () => {
   return browserLauncher.getAvailableChromiumCores();
 });
 
-const { normalizeCores, platformName, downloadError } = require('./coreCatalog');
+const { CORE_API, normalizeCores, platformName, downloadError, fetchCoreCatalog, matchInstalledCore } = require('./coreCatalog');
 let availableCoreDownloads = [];
 const DriverDownloader = require('./driverDownloader');
 const driverDownloader = new DriverDownloader(resourceBase, appDataDir);
@@ -797,7 +797,7 @@ ipcMain.handle('driver:get-update-list', async (event, customServerUrl) => {
   const currentAppVersion = app.getVersion();
 
   // Mặc định tự động kết nối đến server updates/cores của SV Browser
-  const DEFAULT_UPDATE_SERVER_URL = 'https://api.svbrowser.site/api/v1/updates/cores';
+  const DEFAULT_UPDATE_SERVER_URL = CORE_API;
   const targetServerUrl = (customServerUrl && typeof customServerUrl === 'string' && customServerUrl.startsWith('http'))
     ? customServerUrl.trim()
     : DEFAULT_UPDATE_SERVER_URL;
@@ -809,8 +809,7 @@ ipcMain.handle('driver:get-update-list', async (event, customServerUrl) => {
     checkGitHubAppUpdate(),
     (async () => {
       try {
-        const res = await fetch(targetServerUrl, { signal: AbortSignal.timeout(6000) });
-        if (res.ok) return await res.json();
+        return await fetchCoreCatalog(targetServerUrl);
       } catch (e) {
         console.warn('Không thể kết nối đến server cập nhật cores:', e.message);
       }
@@ -827,10 +826,7 @@ ipcMain.handle('driver:get-update-list', async (event, customServerUrl) => {
   availableCoreDownloads = coreList;
 
   const results = coreList.map(item => {
-    const matchedLocal = localCores.find(c => item.version.includes('.')
-      ? c.version === item.version
-      : c.name.toLowerCase() === item.name.toLowerCase() ||
-        (item.majorVersion && String(c.majorVersion) === String(item.majorVersion)));
+    const matchedLocal = matchInstalledCore(item, localCores);
     const isInstalled = Boolean(matchedLocal);
     return {
       ...item,

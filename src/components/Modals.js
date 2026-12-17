@@ -3207,7 +3207,7 @@ export class ModalsComponent {
     `;
 
     // Luôn luôn lấy từ URL server cố định theo yêu cầu của bạn
-    const FIXED_UPDATE_SERVER_URL = 'https://api.svbrowser.site/api/v1/updates/cores';
+    const FIXED_UPDATE_SERVER_URL = 'https://api.svbrowser.site/api/v1/updates/cores?page=1&limit=1000';
 
     try {
       if (!window.api || !window.api.fetchUpdateList) {
