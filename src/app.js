@@ -1,3 +1,4 @@
+import { installFeedback } from './components/Feedback.js';
 import { closeSelect } from './components/PrettySelect.js';
 /**
  * GPMLogin Global - Main Application Controller
@@ -107,33 +108,7 @@ class App {
     window.trashViewComp = this.trashView;
     window.appSwitchTab = (tab) => this.switchTab(tab);
 
-    window.showGlobalToast = (message, isWarning = false) => {
-      let toast = document.getElementById('gpm-global-toast');
-      if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'gpm-global-toast';
-        toast.className = 'settings-toast-banner';
-        document.body.appendChild(toast);
-      }
-      if (isWarning) {
-        toast.style.background = '#ef4444';
-        toast.style.boxShadow = '0 4px 14px rgba(239, 68, 68, 0.35)';
-        toast.innerHTML = `<span style="font-size: 14px;">⚠️</span> <span>${message}</span>`;
-      } else {
-        toast.style.background = '#10b981';
-        toast.style.boxShadow = '0 4px 14px rgba(16, 185, 129, 0.28)';
-        toast.innerHTML = `<span style="font-size: 14px;">✔</span> <span>${message}</span>`;
-      }
-      toast.style.display = 'flex';
-      toast.style.opacity = '1';
-      clearTimeout(window._globalToastTimer);
-      window._globalToastTimer = setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => {
-          toast.style.display = 'none';
-        }, 250);
-      }, 3000);
-    };
+    installFeedback();
   }
 
   async init() {

@@ -4,11 +4,13 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { CDP } = require('../profileRuntime');
 const root = process.env.SV_UI_TEST_ROOT ? path.resolve(process.env.SV_UI_TEST_ROOT) : path.resolve(__dirname, '..');
-const html = `<!doctype html><div id="view-profiles"></div><script type="module">
+const html = `<!doctype html><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/workspace.css"><link rel="stylesheet" href="/src/controls.css"><div id="view-profiles"></div><script type="module">
 import { ProfilesViewComponent } from '/src/components/ProfilesView.js';
 import { ModalsComponent } from '/src/components/Modals.js';
 import { enhanceSelects } from '/src/components/PrettySelect.js';
+import { installFeedback, showConfirm, showPrompt } from '/src/components/Feedback.js';
 try {
+ installFeedback();
  const records=[{id:'one',name:'Profile One',status:'ready',lastRunAt:'2026-12-01T00:00:00.000Z'},{id:'two',name:'Profile Two',status:'ready',lastRunAt:'2026-12-02T00:00:00.000Z'}];
  let count=0,reads=0;const errors=[];window.alert=s=>errors.push(s);
  window.api={getProfiles:async()=>{reads++;return structuredClone(records)},getTags:async()=>[],updateProfile:async(id,data)=>{const p=records.find(p=>p.id===id);p.tags=data.tags;p.tagsUpdatedAt='2026-12-12T10:02:03.000Z';return structuredClone(p)},launchProfile:async(id)=>{count++;records.find(p=>p.id===id).status='running';return {success:true,lastRunAt:'2099-01-01T00:00:00.000Z'};},closeProfile:async(id)=>{records.find(p=>p.id===id).status='ready';return {success:true}}};
@@ -30,6 +32,22 @@ try {
  enhanceSelects(controls,'select');const modal=Object.create(ModalsComponent.prototype);modal.container=controls;modal.updateSummary=()=>{};modal.updateEditSummary=()=>{};
  const random=Math.random;try{Math.random=()=>0.999;modal.randomizeParameters();modal.randomizeEditParameters()}finally{Math.random=random}
  for(const prefix of ['','edit-']){const select=controls.querySelector('#'+prefix+'sw-screen');if(select.value!=='1536x864'||select.prettySelect.button.querySelector('.pretty-value').textContent!=='1536x864')throw Error('Screen label does not match actual selected value after randomize')}
+ let copied='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
+ document.querySelector('.btn-row-more[data-id="one"]').click();document.querySelector('.profile-context-menu [data-action="copy-id"]').click();
+ await wait(()=>copied==='one'&&!document.querySelector('#gpm-global-toast')?.hidden);
+ if(document.querySelector('dialog[open]'))throw Error('Copy opened a blocking dialog');
+ const checkbox=document.querySelector('.profile-checkbox[data-id="one"]');if(getComputedStyle(checkbox).cursor!=='pointer')throw Error('Checkbox has no hand cursor');checkbox.click();
+ let cleaned=0;window.api.freeDiskSpace=async()=>{cleaned++;return {success:true,freedBytes:1024}};
+ document.querySelector('#btn-tool-free-disk').click();await wait(()=>document.querySelector('dialog[open]'));
+ if(cleaned)throw Error('Cleanup ran before confirmation');document.querySelector('.feedback-cancel').click();await wait(()=>!document.querySelector('dialog'));
+ if(cleaned)throw Error('Cancel performed cleanup');
+ document.querySelector('#btn-tool-free-disk').click();await wait(()=>document.querySelector('dialog[open]'));document.querySelector('.feedback-accept').click();await wait(()=>cleaned===1);
+ const confirm=showConfirm('Xóa thử nghiệm');await wait(()=>document.querySelector('dialog[open]'));if(!document.querySelector('.feedback-cancel').matches(':focus'))throw Error('Cancel must receive initial focus');document.querySelector('dialog').dispatchEvent(new Event('cancel',{cancelable:true}));if(await confirm)throw Error('Escape/cancel accepted deletion');
+ const prompt=showPrompt('Tên nhóm','Nhóm mẫu');await wait(()=>document.querySelector('.feedback-input'));if(document.querySelector('.feedback-input').value!=='Nhóm mẫu')throw Error('Prompt lost its default');document.querySelector('.feedback-cancel').click();if(await prompt!==null)throw Error('Prompt cancel must return null');
+ installFeedback();window.alert('Thông báo thử nghiệm');await wait(()=>document.querySelector('dialog[open]'));if(!document.querySelector('#feedback-dialog-message').textContent.includes('Thông báo thử nghiệm'))throw Error('Alert did not use the custom dialog');document.querySelector('.feedback-accept').click();
+ navigator.clipboard.writeText=async()=>{throw Error('Test clipboard failure')};if(await window.copyToClipboard('test'))throw Error('Failed clipboard reported success');if(!document.querySelector('#gpm-global-toast').classList.contains('is-warning'))throw Error('Clipboard failure needs an error toast');
+ navigator.clipboard.writeText=async text=>{copied=text};await window.copyToClipboard('one','Đã sao chép ID profile');
+ await new Promise(r=>setTimeout(r,3200));if(!document.querySelector('#gpm-global-toast').hidden)throw Error('Toast did not auto-dismiss');
  window.__report={success:true,launches:count,reads,tagsUpdatedAt:view.profiles.find(p=>p.id==='one').tagsUpdatedAt};
 }catch(error){window.__report={success:false,error:error.stack};}
 </script>`;
@@ -38,8 +56,8 @@ try {
  const server=http.createServer((req,res)=>{
   if(req.url==='/'){res.setHeader('Content-Type','text/html');return res.end(html)}
   const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0]));
-  if(!file.startsWith(root+path.sep+'src'+path.sep)||!file.endsWith('.js')){res.statusCode=404;return res.end()}
-  res.setHeader('Content-Type','application/javascript');res.end(fs.readFileSync(file));
+  if(!file.startsWith(root+path.sep+'src'+path.sep)||!['.js','.css','.svg','.png'].includes(path.extname(file))){res.statusCode=404;return res.end()}
+  res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.svg')?'image/svg+xml':file.endsWith('.png')?'image/png':'application/javascript');res.end(fs.readFileSync(file));
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  const exe=process.env.SV_CHROME_TEST_EXE||path.join(process.env.APPDATA,'sv-browser','SVBrowserData','drivers','ChromiumCore_v157','Chrome-bin','chrome.exe');
@@ -53,7 +71,7 @@ try {
    if(target){const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:target.targetId,flatten:true});const result=await cdp.send('Runtime.evaluate',{expression:'window.__report',returnByValue:true},sessionId);report=result.result.value;await cdp.send('Target.detachFromTarget',{sessionId});if(report)break;}
    await new Promise(r=>setTimeout(r,100));
   }
-  assert.ok(report,'UI report missing');assert.equal(report.success,true,report.error);assert.equal(report.launches,2);console.log('PASS row open/close preserves time/order; Tags updates time/sort; Screen labels match actual values:',JSON.stringify(report));
+  assert.ok(report,'UI report missing');assert.equal(report.success,true,report.error);assert.equal(report.launches,2);console.log('PASS checkbox, copy success/failure toast, auto-dismiss, confirmation/cancel, prompt, custom alert; profile time/sort unchanged:',JSON.stringify(report));
  } finally {
   const exit=child.exitCode===null?once(child,'exit'):Promise.resolve();
   if(cdp){try{await cdp.send('Browser.close')}catch{}cdp.close()}else child.kill();

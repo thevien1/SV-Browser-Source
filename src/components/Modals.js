@@ -1,3 +1,4 @@
+import { showConfirm, copyText } from './Feedback.js';
 /**
  * Component: ModalsComponent
  * Quản lý các cửa sổ Modal:
@@ -1792,8 +1793,7 @@ export class ModalsComponent {
     // Copy generated key
     this.container.querySelector('#btn-copy-generated-key')?.addEventListener('click', () => {
       const key = this.container.querySelector('#keygen-key-output').innerText;
-      navigator.clipboard.writeText(key);
-      alert('Đã sao chép License Key vào Clipboard!');
+      void copyText(key, 'Đã sao chép License Key');
     });
 
     // ==========================================
@@ -3146,9 +3146,9 @@ export class ModalsComponent {
     this._updateEventsInited = true;
 
     // Nút Refresh danh sách
-    this.container.querySelector('#btn-refresh-update-list')?.addEventListener('click', () => {
+    this.container.querySelector('#btn-refresh-update-list')?.addEventListener('click', async () => {
       if (this._downloadingCores && this._downloadingCores.size > 0) {
-        if (!confirm('Đang có Core trình duyệt đang tải, bạn có chắc chắn muốn làm mới danh sách không?')) {
+        if (!await showConfirm('Đang có Core trình duyệt đang tải, bạn có chắc chắn muốn làm mới danh sách không?')) {
           return;
         }
       }

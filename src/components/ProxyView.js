@@ -1,3 +1,4 @@
+import { showConfirm, copyText } from './Feedback.js';
 /**
  * Component: ProxyViewComponent
  * Quản lý danh sách Proxy chuẩn theo Ảnh 1 của người dùng:
@@ -193,7 +194,7 @@ export class ProxyViewComponent {
     // Bulk actions
     this.container.querySelector('#btn-bulk-delete-proxy')?.addEventListener('click', async () => {
       if (this.selectedIds.size === 0) return;
-      if (confirm(`Bạn có chắc chắn muốn xóa ${this.selectedIds.size} proxy đã chọn?`)) {
+      if (await showConfirm(`Bạn có chắc chắn muốn xóa ${this.selectedIds.size} proxy đã chọn?`)) {
         if (window.api && window.api.deleteMultipleProxies) {
           await window.api.deleteMultipleProxies(Array.from(this.selectedIds));
           this.selectedIds.clear();
@@ -240,8 +241,7 @@ export class ProxyViewComponent {
       if (btnCopy) {
         const val = btnCopy.getAttribute('data-val');
         if (val) {
-          navigator.clipboard.writeText(val);
-          if (window.showGlobalToast) window.showGlobalToast('📋 Đã copy thông tin proxy!');
+          void copyText(val, 'Đã sao chép thông tin proxy');
         }
         return;
       }
@@ -266,7 +266,7 @@ export class ProxyViewComponent {
       const btnDel = e.target.closest('.btn-del-single-proxy');
       if (btnDel) {
         const id = btnDel.getAttribute('data-id');
-        if (confirm('Bạn có chắc muốn xóa proxy này?')) {
+        if (await showConfirm('Bạn có chắc muốn xóa proxy này?')) {
           if (window.api && window.api.deleteProxy) {
             await window.api.deleteProxy(id);
             this.selectedIds.delete(id);

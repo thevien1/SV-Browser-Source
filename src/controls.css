@@ -1,0 +1,74 @@
+/* Shared interaction surfaces, with native input and keyboard behavior retained. */
+:root { --control-accent:#5145e5; --control-soft:#eef0ff; --control-line:#dce3ef; }
+button:not(:disabled), [role="button"], label:has(input[type="checkbox"]), label:has(input[type="radio"]) { cursor:pointer; }
+input[type="checkbox"] { appearance:none; -webkit-appearance:none; width:17px; height:17px; flex-shrink:0; margin:0 5px; vertical-align:middle; border:1.5px solid #b8c3d5; border-radius:5px; background:var(--bg-card,#fff); cursor:pointer; transition:background .15s,border-color .15s,box-shadow .15s,transform .12s; }
+input[type="checkbox"]:hover:not(:disabled) { border-color:var(--control-accent); box-shadow:0 0 0 4px #5145e510; }
+input[type="checkbox"]:checked { border-color:var(--control-accent); background:var(--control-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9 3.2 3.2L14 5.8' fill='none' stroke='white' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; box-shadow:0 2px 5px #5145e526; }
+input[type="checkbox"]:indeterminate { border-color:var(--control-accent); background:var(--control-accent) linear-gradient(#fff,#fff) center/9px 2px no-repeat; }
+input[type="checkbox"]:active:not(:disabled) { transform:scale(.9); }
+input[type="checkbox"]:focus-visible { outline:3px solid #a5b4fc; outline-offset:3px; }
+input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
+input[type="radio"] { accent-color:var(--control-accent); cursor:pointer; }
+#profiles-tbody tr:has(.profile-checkbox:checked) { background:#f1f2ff; }
+#profiles-tbody tr:has(.profile-checkbox:checked) > td:first-child { box-shadow:inset 3px 0 var(--control-accent); }
+.btn, .btn-action-open, .btn-action-close, .btn-update-action, .btn-repair-action { transition:background .16s,border-color .16s,box-shadow .16s,transform .1s; }
+.btn:not(:disabled):active, .btn-action-open:active, .btn-action-close:active { transform:translateY(1px); }
+.btn-primary:not(:disabled):hover { box-shadow:0 5px 12px #5145e52b; }
+.tools-dropdown-menu { min-width:232px; padding:6px; border-radius:13px; border-color:var(--control-line); box-shadow:0 14px 38px #192b4924,0 2px 6px #192b4908; }
+.tools-menu-item { min-height:39px; gap:11px; padding:8px 10px; border-radius:8px; font-size:12.5px; line-height:1.45; transition:background .15s,color .15s,transform .1s; }
+.tools-menu-item:hover, .tools-menu-item:focus-visible { background:var(--control-soft); color:#4338ca; outline:none; }
+.tools-menu-item:active { transform:translateX(2px); }
+.tools-item-icon { width:27px; height:27px; border-radius:7px; display:inline-grid; place-items:center; background:#f1f4fa; color:#7584a1; flex-shrink:0; }
+.tools-menu-item:hover .tools-item-icon { background:#e3e5ff; color:#5145e5; }
+.pretty-select-trigger { min-height:35px; border-radius:9px; background:#fff; border-color:var(--control-line); box-shadow:0 1px 2px #17233a04; }
+.pretty-select-trigger:hover { background:#f8f9ff; border-color:#a5b4fc; }
+.pretty-select-trigger[aria-expanded="true"] > svg { transform:rotate(180deg); }
+.pretty-select-trigger > svg { transition:transform .18s; }
+.pretty-select-panel { padding:7px; border-radius:13px; box-shadow:0 16px 40px #17233a24; }
+.pretty-option { min-height:36px; border-radius:8px; padding:9px 11px; transition:background .12s,color .12s; }
+.pretty-option[aria-selected="true"] { background:#efedff; color:#5145e5; }
+.pretty-search { min-height:35px; border-radius:8px; }
+.modal { border-radius:16px; box-shadow:0 24px 80px #0f172a30; }
+.modal-header { padding-top:18px; padding-bottom:18px; }
+.modal-footer .btn { min-height:36px; padding-left:18px; padding-right:18px; font-weight:600; }
+.feedback-dialog { width:min(510px,calc(100vw - 40px)); max-height:calc(100vh - 60px); margin:auto; padding:0; border:1px solid #e4e8f2; border-radius:18px; background:var(--bg-card,#fff); color:var(--text-main,#17233a); box-shadow:0 26px 90px #0f172a35; font:13px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; overflow:auto; }
+.feedback-dialog::backdrop { background:#10182b66; backdrop-filter:blur(3px); }
+.feedback-dialog[open] { animation:dialog-enter .16s ease-out; }
+.feedback-dialog-header { display:flex; align-items:center; gap:13px; padding:23px 24px 0; }
+.feedback-dialog-icon { width:43px; height:43px; display:grid; place-items:center; border-radius:13px; background:#efedff; color:#5145e5; font-size:23px; font-weight:700; flex-shrink:0; }
+.feedback-eyebrow { color:#8a95ab; font-size:9px; font-weight:750; letter-spacing:1.5px; }
+.feedback-dialog h2 { margin:1px 0 0; font-size:17px; line-height:1.4; letter-spacing:-.3px; }
+.feedback-close { margin-left:auto; align-self:flex-start; width:29px; height:29px; border:0; border-radius:8px; background:transparent; color:#93a0b4; font-size:23px; line-height:1; }
+.feedback-close:hover { background:#f1f3fa; color:#475569; }
+.feedback-dialog-body { padding:18px 25px 23px; color:var(--text-muted,#64748b); }
+.feedback-dialog-body p { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+.feedback-dialog-footer { display:flex; justify-content:flex-end; gap:9px; padding:15px 24px; border-top:1px solid var(--border-color,#e5eaf2); background:#f8f9fd; }
+.feedback-dialog-footer button { min-height:38px; min-width:98px; border:1px solid #dce3ef; padding:8px 17px; border-radius:9px; background:#fff; color:#53617a; font:inherit; font-weight:600; font-size:12.5px; line-height:1.4; transition:background .15s,box-shadow .15s,transform .1s; }
+.feedback-dialog-footer .feedback-accept { background:#5145e5; color:#fff; border-color:#5145e5; box-shadow:0 3px 8px #5145e528; }
+.feedback-dialog-footer .feedback-accept:hover { background:#4338ca; box-shadow:0 5px 14px #5145e53d; }
+.feedback-dialog-footer .feedback-cancel:hover { background:#edf0f7; border-color:#c6d0e1; }
+.feedback-dialog-footer button:active { transform:translateY(1px) scale(.98); box-shadow:none; }
+.feedback-dialog button:focus-visible, .feedback-input:focus-visible { outline:3px solid #c7c8ff; outline-offset:3px; }
+.feedback-dialog.is-danger .feedback-dialog-icon { background:#fff0f1; color:#e24456; }
+.feedback-dialog.is-danger .feedback-accept { background:#e24456; border-color:#e24456; box-shadow:0 3px 8px #e2445625; }
+.feedback-dialog.is-danger .feedback-accept:hover { background:#cc3446; }
+.feedback-input { width:100%; box-sizing:border-box; margin-top:15px; border:1px solid #dce3ef; border-radius:9px; padding:10px 12px; background:var(--bg-main,#f8fafc); color:var(--text-main,#17233a); font:inherit; }
+.feedback-toast { position:fixed; z-index:2147483647; top:54px; right:22px; display:flex; align-items:center; gap:10px; max-width:min(460px,calc(100vw - 44px)); box-sizing:border-box; padding:12px 12px 12px 15px; border-radius:11px; border:1px solid #ffffff30; background:#0fae80; color:#fff; box-shadow:0 8px 28px #07966d2e; font:600 12.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; animation:toast-enter .18s ease-out; }
+.feedback-toast[hidden], .feedback-dialog [hidden] { display:none!important; }
+.feedback-toast-icon { width:22px; height:22px; border:1px solid #ffffff50; border-radius:50%; display:grid; place-items:center; font-size:14px; flex-shrink:0; }
+.feedback-toast-message { overflow-wrap:anywhere; }
+.feedback-toast button { align-self:flex-start; border:0; background:transparent; color:#ffffffb0; border-radius:5px; font-size:19px; padding:0 4px; line-height:1.2; }
+.feedback-toast button:hover { color:#fff; background:#ffffff20; }
+.feedback-toast.is-warning { background:#df5261; box-shadow:0 8px 28px #df52612e; }
+.dark #profiles-tbody tr:has(.profile-checkbox:checked) { background:#262848; }
+.dark .tools-item-icon { background:#1c2941; color:#a5b4cc; }
+.dark .tools-menu-item:hover { background:#292b54; color:#c7d2fe; }
+.dark .feedback-dialog { background:#152139; border-color:#34425a; color:#edf2ff; }
+.dark .feedback-dialog-body { color:#b4c0d3; }
+.dark .feedback-dialog-footer { background:#111c30; border-color:#2d3b53; }
+.dark .feedback-cancel { background:#1b2a44; border-color:#3a4962; color:#d7e0ef; }
+.dark .feedback-close:hover { background:#24324c; color:#fff; }
+@keyframes dialog-enter { from { opacity:0; transform:translateY(7px) scale(.985); } to { opacity:1; transform:none; } }
+@keyframes toast-enter { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .feedback-dialog[open],.feedback-toast { animation:none; } input[type="checkbox"],button,.pretty-select-trigger > svg { transition:none!important; } }
+@media (forced-colors:active) { input[type="checkbox"] { appearance:auto; } }

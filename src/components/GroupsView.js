@@ -1,3 +1,4 @@
+import { showConfirm, showPrompt, copyText } from './Feedback.js';
 /**
  * Component: GroupsViewComponent
  * Quản lý danh sách Nhóm & Tags profile
@@ -203,8 +204,7 @@ export class GroupsViewComponent {
         await this.handleDeleteGroup(id, name);
       } else if (copyBtn) {
         const name = copyBtn.getAttribute('data-name');
-        navigator.clipboard.writeText(name);
-        alert(`Đã sao chép tên nhóm: ${name}`);
+        await copyText(name, 'Đã sao chép tên nhóm');
       }
     });
 
@@ -261,7 +261,7 @@ export class GroupsViewComponent {
   }
 
   async handleEditGroup(id, currentName, currentOrder) {
-    const newName = prompt('Nhập tên nhóm mới:', currentName);
+    const newName = await showPrompt('Nhập tên nhóm mới:', currentName);
     if (newName === null) return;
     const trimmedName = newName.trim();
     if (!trimmedName) {
@@ -269,7 +269,8 @@ export class GroupsViewComponent {
       return;
     }
 
-    const newOrderStr = prompt('Nhập số thứ tự sắp xếp:', currentOrder || 0);
+    const newOrderStr = await showPrompt('Nhập số thứ tự sắp xếp:', currentOrder || 0);
+    if (newOrderStr === null) return;
     const newOrder = newOrderStr !== null ? parseInt(newOrderStr) || 0 : parseInt(currentOrder) || 0;
 
     if (window.api && window.api.updateGroup) {
@@ -289,7 +290,7 @@ export class GroupsViewComponent {
       return;
     }
 
-    if (confirm(`Bạn có chắc chắn muốn xóa nhóm "${name}"?\n(Các profile thuộc nhóm này sẽ được tự động chuyển về Default group)`)) {
+    if (await showConfirm(`Bạn có chắc chắn muốn xóa nhóm "${name}"?\n(Các profile thuộc nhóm này sẽ được tự động chuyển về Default group)`)) {
       if (window.api && window.api.deleteGroup) {
         try {
           const res = await window.api.deleteGroup(id);
@@ -307,7 +308,7 @@ export class GroupsViewComponent {
   }
 
   async handleDeleteTag(id, name) {
-    if (confirm(`Bạn có chắc chắn muốn xóa tag "${name}" khỏi hệ thống?`)) {
+    if (await showConfirm(`Bạn có chắc chắn muốn xóa tag "${name}" khỏi hệ thống?`)) {
       if (window.api && window.api.deleteTag) {
         try {
           await window.api.deleteTag(id);

@@ -1,3 +1,4 @@
+import { showConfirm, copyText } from './Feedback.js';
 import { enhanceSelects, closeSelect } from './PrettySelect.js';
 import { uiIcon } from './UIIcons.js';
 import { renderFlagHtml } from '../data/countries.js';
@@ -135,7 +136,7 @@ export class ProfilesViewComponent {
           <!-- Dropdown Export -->
           <div class="bulk-dropdown-wrapper" style="position: relative; display: inline-block;">
             <button class="btn-bulk btn-bulk-normal" id="btn-bulk-export">Export ⌵</button>
-            <div class="tools-dropdown-menu" id="export-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 1000; min-width: 170px; padding: 4px 0;">
+            <div class="tools-dropdown-menu" id="export-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000;">
               <button type="button" class="tools-menu-item" id="btn-export-profiles">
                 Export profiles
               </button>
@@ -148,7 +149,7 @@ export class ProfilesViewComponent {
           <!-- Dropdown Sửa (Chuẩn Hình 4) -->
           <div class="bulk-dropdown-wrapper" style="position: relative; display: inline-block;">
             <button class="btn-bulk btn-bulk-normal" id="btn-bulk-edit">Sửa ⌵</button>
-            <div class="tools-dropdown-menu" id="edit-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 1000; min-width: 210px; padding: 4px 0;">
+            <div class="tools-dropdown-menu" id="edit-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000;">
               <button type="button" class="tools-menu-item" id="btn-bulk-change-group">
                 Thay đổi nhóm
               </button>
@@ -176,7 +177,7 @@ export class ProfilesViewComponent {
           <!-- Dropdown Sao chép -->
           <div class="bulk-dropdown-wrapper" style="position: relative; display: inline-block;">
             <button class="btn-bulk btn-bulk-normal" id="btn-bulk-clone">Sao chép ⌵</button>
-            <div class="tools-dropdown-menu" id="clone-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 1000; min-width: 170px; padding: 4px 0;">
+            <div class="tools-dropdown-menu" id="clone-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 1000;">
               <button type="button" class="tools-menu-item" id="btn-bulk-action-clone">
                 <span class="tools-item-icon">📑</span> Nhân bản profile
               </button>
@@ -195,21 +196,21 @@ export class ProfilesViewComponent {
           <!-- Dropdown Công cụ -->
           <div class="bulk-dropdown-wrapper" style="position: relative; display: inline-block;">
             <button class="btn-bulk btn-bulk-normal" id="btn-bulk-tools">Công cụ ⌵</button>
-            <div class="tools-dropdown-menu" id="tools-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); right: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); z-index: 1000; min-width: 200px; padding: 4px 0;">
+            <div class="tools-dropdown-menu" id="tools-dropdown-menu" style="display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 1000;">
               <button type="button" class="tools-menu-item" id="btn-tool-check-proxy">
-                <span class="tools-item-icon">🔗</span> Kiểm tra proxy
+                <span class="tools-item-icon">${uiIcon('link', 15)}</span> Kiểm tra proxy
               </button>
               <button type="button" class="tools-menu-item" id="btn-tool-free-disk">
-                <span class="tools-item-icon">🧹</span> Giải phóng dung lượng
+                <span class="tools-item-icon">${uiIcon('clean', 15)}</span> Giải phóng dung lượng
               </button>
               <button type="button" class="tools-menu-item" id="btn-tool-clear-cache">
-                <span class="tools-item-icon">🗑</span> Xóa cache
+                <span class="tools-item-icon">${uiIcon('trash', 15)}</span> Xóa cache
               </button>
               <button type="button" class="tools-menu-item" id="btn-tool-sync-actions">
-                <span class="tools-item-icon">🔄</span> Đồng bộ thao tác
+                <span class="tools-item-icon">${uiIcon('automation', 15)}</span> Đồng bộ thao tác
               </button>
               <button type="button" class="tools-menu-item" id="btn-tool-arrange-windows">
-                <span class="tools-item-icon">🪟</span> Sắp xếp cửa sổ trình duyệt
+                <span class="tools-item-icon">${uiIcon('profiles', 15)}</span> Sắp xếp cửa sổ trình duyệt
               </button>
             </div>
           </div>
@@ -221,7 +222,7 @@ export class ProfilesViewComponent {
         <table class="profile-table">
           <thead>
             <tr>
-              <th style="width: 44px; text-align: center;"><input type="checkbox" id="check-select-all"></th>
+              <th style="width: 44px; text-align: center;"><input type="checkbox" id="check-select-all" aria-label="Chọn tất cả profile trên trang"></th>
               <th style="min-width: 210px; width: 22%; user-select: none;">
                 <div style="display: inline-flex; align-items: center; gap: 8px;">
                   <span id="btn-sort-name" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Bấm để đảo chiều sắp xếp theo Tên / STT (001 -> 050 hoặc 050 -> 001)">
@@ -1745,7 +1746,7 @@ export class ProfilesViewComponent {
         alert('Vui lòng chọn profile cần thay đổi fingerprint.');
         return;
       }
-      if (confirm(`Bạn có chắc muốn tạo mới ngẫu nhiên Fingerprint (Canvas, WebGL, Audio...) cho ${targetIds.length} profile đã chọn?`)) {
+      if (await showConfirm(`Bạn có chắc muốn tạo mới ngẫu nhiên Fingerprint (Canvas, WebGL, Audio...) cho ${targetIds.length} profile đã chọn?`)) {
         try {
           if (window.api && window.api.randomizeFingerprint) {
             const res = await window.api.randomizeFingerprint(targetIds);
@@ -1780,8 +1781,7 @@ export class ProfilesViewComponent {
       const targets = this.profiles.filter(p => this.selectedIds.has(p.id));
       const proxies = targets.map(p => p.proxy).filter(Boolean).join('\n');
       if (proxies) {
-        navigator.clipboard.writeText(proxies);
-        alert(`Đã copy ${targets.length} proxy vào clipboard!`);
+        void copyText(proxies, `Đã sao chép ${targets.length} proxy`);
       }
     });
 
@@ -1790,8 +1790,7 @@ export class ProfilesViewComponent {
       this.closeAllBulkDropdowns();
       const ids = Array.from(this.selectedIds).join('\n');
       if (ids) {
-        navigator.clipboard.writeText(ids);
-        alert(`Đã copy ${this.selectedIds.size} ID profile vào clipboard!`);
+        void copyText(ids, `Đã sao chép ${this.selectedIds.size} ID profile`);
       }
     });
 
@@ -1874,7 +1873,7 @@ export class ProfilesViewComponent {
         confirmMsg += `\n\n⚠️ Lưu ý: Có ${runningCount} profile đang mở sẽ được tự động bỏ qua để đảm bảo an toàn cho phiên duyệt web đang chạy.`;
       }
 
-      if (!confirm(confirmMsg)) return;
+      if (!await showConfirm(confirmMsg)) return;
 
       await this.runBulkCleanup(targets, 'disk');
     });
@@ -1939,7 +1938,7 @@ export class ProfilesViewComponent {
       } else if (window.modalsComp && window.modalsComp.openConfirmDeleteModal) {
         window.modalsComp.openConfirmDeleteModal({ count, onConfirm: doDelete });
       } else {
-        if (confirm(`Bạn có chắc muốn xóa ${count} profile đã chọn?`)) {
+        if (await showConfirm(`Bạn có chắc muốn xóa ${count} profile đã chọn?`)) {
           doDelete({ permanent: false });
         }
       }
@@ -2101,7 +2100,7 @@ export class ProfilesViewComponent {
         e.stopPropagation();
         const proxyVal = btnCopy.getAttribute('data-proxy');
         if (proxyVal) {
-          navigator.clipboard.writeText(proxyVal);
+          await copyText(proxyVal, 'Đã sao chép proxy');
           btnCopy.setAttribute('data-tooltip', 'Copied!');
           setTimeout(() => {
             btnCopy.setAttribute('data-tooltip', 'Copy');
@@ -2386,8 +2385,7 @@ export class ProfilesViewComponent {
           }
         }
       } else if (action === 'copy-id') {
-        navigator.clipboard.writeText(profileId);
-        alert(`Đã copy ID profile: ${profileId}`);
+        await copyText(profileId, 'Đã sao chép ID profile');
       } else if (action === 'open-incognito') {
         if (window.api && window.api.launchProfile) {
           const p = this.profiles.find(x => x.id === profileId);
@@ -2463,7 +2461,7 @@ export class ProfilesViewComponent {
         } else if (window.modalsComp && window.modalsComp.openConfirmDeleteModal) {
           window.modalsComp.openConfirmDeleteModal({ count: 1, profileName: name, onConfirm: doDelete });
         } else {
-          if (confirm('Bạn có chắc chắn muốn xóa profile này không?')) {
+          if (await showConfirm('Bạn có chắc chắn muốn xóa profile này không?')) {
             doDelete({ permanent: false });
           }
         }
@@ -3011,7 +3009,7 @@ export class ProfilesViewComponent {
       tr.innerHTML = `
         <td style="width: 48px; white-space: nowrap; text-align: center;">
           <span class="drag-handle-cell" title="Kéo thả chuột để đổi vị trí profile">⠿</span>
-          <input type="checkbox" class="profile-checkbox" data-id="${p.id}" ${isChecked ? 'checked' : ''}>
+          <input type="checkbox" class="profile-checkbox" aria-label="Chọn ${this.escape(p.name)}" data-id="${p.id}" ${isChecked ? 'checked' : ''}>
         </td>
         <td>
           <div class="profile-cell">
@@ -3226,6 +3224,7 @@ export class ProfilesViewComponent {
         const startIndex = (this.currentPage - 1) * this.perPage;
         const pageProfiles = this.filteredProfiles.slice(startIndex, startIndex + this.perPage);
         checkAll.checked = pageProfiles.length > 0 && pageProfiles.every(p => this.selectedIds.has(p.id));
+        checkAll.indeterminate = !checkAll.checked && pageProfiles.some(p => this.selectedIds.has(p.id));
       }
     } else {
       bar.classList.remove('active');
@@ -3236,6 +3235,7 @@ export class ProfilesViewComponent {
       }
       if (checkAll) {
         checkAll.checked = false;
+        checkAll.indeterminate = false;
       }
       this.closeAllBulkDropdowns();
     }
@@ -3331,7 +3331,7 @@ export class ProfilesViewComponent {
       return `<div class="status-pill" title="${this.escape(cleanup.detail)}"><div class="status-dot ${dot}"></div><span>${this.escape(cleanup.text)}</span></div>`;
     }
     if (isRunning) {
-      const portText = p.debugPort ? ` <span style="font-family: monospace; font-size: 11px; color: #0284c7; font-weight: 600; cursor: pointer;" title="Remote Debugging Port - click để copy" onclick="navigator.clipboard.writeText('${p.debugPort}')">[Port: ${p.debugPort}]</span>` : '';
+      const portText = p.debugPort ? ` <span style="font-family: monospace; font-size: 11px; color: #0284c7; font-weight: 600; cursor: pointer;" title="Remote Debugging Port - click để copy" onclick="window.copyToClipboard('${p.debugPort}', 'Đã sao chép remote port')">[Port: ${p.debugPort}]</span>` : '';
       return `
         <div class="status-pill" title="Remote Debugging Port: ${p.debugPort || 'Auto'}">
           <div class="status-dot running"></div>
@@ -3407,8 +3407,7 @@ export class ProfilesViewComponent {
         proxyCell.querySelector('.btn-copy-proxy')?.addEventListener('click', (e) => {
           e.stopPropagation();
           if (p.proxy) {
-            navigator.clipboard.writeText(p.proxy);
-            if (window.showGlobalToast) window.showGlobalToast('Đã copy proxy vào clipboard!');
+            void copyText(p.proxy, 'Đã sao chép proxy');
           }
         });
         proxyCell.querySelector('.btn-edit-proxy')?.addEventListener('click', (e) => {

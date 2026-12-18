@@ -1,3 +1,4 @@
+import { copyText } from './Feedback.js';
 /**
  * Component: SettingsView
  * Quản lý giao diện và logic màn hình Cài đặt (chuẩn 100% GPMLogin theo Hình 1 & Hình 2)
@@ -487,7 +488,7 @@ export class SettingsViewComponent {
     this.container.querySelector('#settings-btn-copy-api')?.addEventListener('click', () => {
       const input = this.container.querySelector('#settings-api-url');
       if (input && input.value) {
-        navigator.clipboard.writeText(input.value);
+        void copyText(input.value, 'Đã sao chép URL API');
         const btn = this.container.querySelector('#settings-btn-copy-api');
         if (btn) {
           const original = btn.innerHTML;

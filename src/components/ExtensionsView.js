@@ -1,3 +1,4 @@
+import { showConfirm } from './Feedback.js';
 /**
  * Component: ExtensionsViewComponent
  * Quản lý Tiện ích Mở rộng (Extensions) chuẩn theo ảnh giao diện GPMLogin
@@ -409,7 +410,7 @@ export class ExtensionsViewComponent {
     this.container.querySelectorAll('.btn-delete-ext').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         const folder = e.currentTarget.dataset.folder;
-        if (confirm(`Bạn có chắc chắn muốn xóa extension này? Thư mục lưu trữ sẽ bị xóa vĩnh viễn.`)) {
+        if (await showConfirm(`Bạn có chắc chắn muốn xóa extension này? Thư mục lưu trữ sẽ bị xóa vĩnh viễn.`)) {
           const res = await window.api.deleteExtension(folder);
           if (res && res.success) {
             this.loadExtensions();

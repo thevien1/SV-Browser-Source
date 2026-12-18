@@ -1,3 +1,4 @@
+import { showConfirm } from './Feedback.js';
 /**
  * Component: TrashViewComponent
  * Quản lý Thùng rác Profile chuẩn 100% theo Ảnh 3 của người dùng:
@@ -208,7 +209,7 @@ export class TrashViewComponent {
     this.container.querySelector('#btn-trash-bulk-delete')?.addEventListener('click', async () => {
       if (this.selectedIds.size === 0) return;
       const count = this.selectedIds.size;
-      if (confirm(`CẢNH BÁO: Bạn có chắc chắn muốn xóa VĨNH VIỄN ${count} profile này? Hành động này không thể hoàn tác!`)) {
+      if (await showConfirm(`CẢNH BÁO: Bạn có chắc chắn muốn xóa VĨNH VIỄN ${count} profile này? Hành động này không thể hoàn tác!`)) {
         if (window.api && window.api.deleteTrashProfiles) {
           await window.api.deleteTrashProfiles(Array.from(this.selectedIds));
           this.selectedIds.clear();
@@ -268,7 +269,7 @@ export class TrashViewComponent {
       const btnDelete = e.target.closest('.btn-trash-delete-single');
       if (btnDelete) {
         const id = btnDelete.getAttribute('data-id');
-        if (confirm('Bạn có chắc muốn xóa VĨNH VIỄN profile này? Dữ liệu sẽ không thể khôi phục lại!')) {
+        if (await showConfirm('Bạn có chắc muốn xóa VĨNH VIỄN profile này? Dữ liệu sẽ không thể khôi phục lại!')) {
           if (window.api && window.api.deleteTrashProfiles) {
             await window.api.deleteTrashProfiles([id]);
             this.selectedIds.delete(id);
