@@ -179,6 +179,7 @@ async function run() {
     'proxyConnection.js',
     'profileConfig.js',
     'profileRuntime.js',
+    'windowGeometry.js',
     'geckoRuntime.js',
     'extensionStore.js',
     'gpmApiServer.js',

@@ -910,6 +910,15 @@ try {
       else if (globalSettings.startupUrl?.trim()) startupUrls = globalSettings.startupUrl.trim().split(/\s+/).filter(u => /^https?:\/\//.test(u));
       args.push('about:blank');
 
+      // Screen geometry is in native desktop units, independent of profile screen fingerprint.
+      if(!isHeadless && options?.window_geometry==='screen' && options.window_size){
+        const size=String(options.window_size).match(/^(\d+)[,x](\d+)$/);
+        if(size){
+          const position=String(options.window_pos||'0,0').split(',').map(Number);const screen=require('electron').screen;
+          const display=screen?.getDisplayMatching({x:position[0]||0,y:position[1]||0,width:+size[1],height:+size[2]});const dpi=display?.scaleFactor||1;
+          options={...options,window_scale:require('./windowGeometry').fitWindowScale((options.window_scale||dpi)/dpi,+size[1],+size[2])*dpi};
+        }
+      }
       // 6. Options từ API (window_size, window_pos, window_scale, addition_args)
       maximizeNative = !isHeadless && originalProfile.software?.screen === '-1x-1' && !options?.window_size && !options?.window_pos;
       if (maximizeNative) args.push('--start-maximized');

@@ -42,7 +42,7 @@ async function limitWindowsToScreen(cdp,targetIds,width,height){
  }
 
 }
-async function applyInitialWindowLayout(cdp,targetIds,options={}) {
+async function applyInitialWindowLayout(cdp,targetIds,options={},nativeFit) {
  const pair=(value,positive)=>{
   if(value===undefined||value===null||value==='')return null;
   const match=String(value).trim().match(positive?/^(\d+)\s*[,x]\s*(\d+)$/:/^(-?\d+)\s*,\s*(-?\d+)$/);
@@ -51,6 +51,14 @@ async function applyInitialWindowLayout(cdp,targetIds,options={}) {
  };
  const size=pair(options.window_size,true),position=pair(options.window_pos,false);
  if(!size&&!position&&!options.maximizeNative)return false;
+ if(options.window_geometry==='screen'&&size&&position&&!options.headless){
+  const {fitNativeBrowserWindow}=require('./windowGeometry');const done=new Set();
+  for(const targetId of targetIds){const {windowId}=await cdp.send('Browser.getWindowForTarget',{targetId});if(done.has(windowId))continue;done.add(windowId);
+   const fitted=await (nativeFit||fitNativeBrowserWindow)((method,params)=>cdp.send(method,params),targetId,{x:position[0],y:position[1],width:size[0],height:size[1]});
+   if(!fitted.matched)throw Error(fitted.warning||'Native window does not fit screen cell');
+  }
+  return true;
+ }
  const seen=new Set();
  for(const targetId of targetIds){
   const {windowId,bounds}=await cdp.send('Browser.getWindowForTarget',{targetId});

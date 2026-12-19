@@ -196,6 +196,7 @@ class GpmApiServer {
           const launchOptions = {
             remote_debugging_port: (body.remote_debugging_port || query.remote_debugging_port) ? parseInt(body.remote_debugging_port || query.remote_debugging_port, 10) : undefined,
             window_scale: (body.window_scale || query.window_scale) ? parseFloat(body.window_scale || query.window_scale) : undefined,
+            window_geometry: (body.window_geometry || query.window_geometry) === 'screen' ? 'screen' : undefined,
             window_pos: body.window_pos || query.window_pos || undefined,
             window_size: body.window_size || query.window_size || undefined,
             skip_proxy_check: body.skip_proxy_check === 'true' || body.skip_proxy_check === true || body.skip_proxy_check === '1',
@@ -332,6 +333,7 @@ class GpmApiServer {
           const launchOptions = {
             remote_debugging_port: (body.remote_debugging_port || query.remote_debugging_port) ? parseInt(body.remote_debugging_port || query.remote_debugging_port, 10) : undefined,
             window_scale: (body.window_scale || query.window_scale) ? parseFloat(body.window_scale || query.window_scale) : undefined,
+            window_geometry: (body.window_geometry || query.window_geometry) === 'screen' ? 'screen' : undefined,
             window_pos: body.window_pos || query.window_pos || undefined,
             window_size: body.window_size || query.window_size || undefined,
             skip_proxy_check: body.skip_proxy_check === 'true' || body.skip_proxy_check === true || body.skip_proxy_check === '1' || query.skip_proxy_check === 'true' || query.skip_proxy_check === true || query.skip_proxy_check === '1',

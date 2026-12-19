@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+app.on('before-quit',()=>require('./windowGeometry').stopWindowGeometry());
 const path = require('path');
 const fs = require('fs');
 const { execSync, spawn, exec } = require('child_process');
