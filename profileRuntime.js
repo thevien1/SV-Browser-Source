@@ -55,7 +55,7 @@ async function applyInitialWindowLayout(cdp,targetIds,options={},nativeFit) {
   const {fitNativeBrowserWindow}=require('./windowGeometry');const done=new Set();
   for(const targetId of targetIds){const {windowId}=await cdp.send('Browser.getWindowForTarget',{targetId});if(done.has(windowId))continue;done.add(windowId);
    const fitted=await (nativeFit||fitNativeBrowserWindow)((method,params)=>cdp.send(method,params),targetId,{x:position[0],y:position[1],width:size[0],height:size[1]});
-   if(!fitted.matched)throw Error(fitted.warning||'Native window does not fit screen cell');
+   if(fitted.success===false||fitted.visible===false||!fitted.matched)throw Error(fitted.warning||'Native window does not fit screen cell');
   }
   return true;
  }
