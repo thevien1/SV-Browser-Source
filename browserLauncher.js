@@ -911,7 +911,7 @@ try {
       args.push('about:blank');
 
       // Screen geometry is in native desktop units, independent of profile screen fingerprint.
-      if(!isHeadless && options?.window_geometry==='screen' && options.window_size){
+      if(process.platform!=='darwin' && !isHeadless && options?.window_geometry==='screen' && options.window_size){
         const size=String(options.window_size).match(/^(\d+)[,x](\d+)$/);
         if(size){
           const position=String(options.window_pos||'0,0').split(',').map(Number);const screen=require('electron').screen;
@@ -931,9 +931,9 @@ try {
       if (options && options.window_pos) {
         args.push(`--window-position=${options.window_pos}`);
       }
-      if (options && options.window_scale) {
+      if ((process.platform!=='darwin'||isHeadless) && options && options.window_scale) {
         args.push(`--force-device-scale-factor=${options.window_scale}`);
-      } else {
+      } else if(process.platform!=='darwin'||isHeadless) {
         args.push('--force-device-scale-factor=1');
       }
       if (options && options.addition_args) {
@@ -950,6 +950,7 @@ try {
 
     try {
       const startTime = Date.now();
+      if(process.platform==='darwin'&&!isHeadless){for(let i=args.length-1;i>=0;i--)if(args[i].startsWith('--force-device-scale-factor'))args.splice(i,1);}
       const child = spawn(exePath, args, {
         detached: true,
         stdio: 'ignore'
