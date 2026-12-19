@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 
 class DriverIconManager {
@@ -52,6 +53,8 @@ class DriverIconManager {
       return;
     }
 
+    const masterIconBytes = fs.readFileSync(masterIco);
+    const iconDigest = crypto.createHash('sha256').update(masterIconBytes).digest('hex');
     try {
       const entries = fs.readdirSync(this.driversDir, { withFileTypes: true });
       for (const entry of entries) {
@@ -82,17 +85,20 @@ class DriverIconManager {
           }
         }
 
-        // 2. Tự động copy logo.ico nếu chưa có
+        // Refresh existing core icons whenever the master artwork changes.
         const localIco = path.join(targetBinDir, 'logo.ico');
-        if (!fs.existsSync(localIco)) {
+        if (!fs.existsSync(localIco) || !fs.readFileSync(localIco).equals(masterIconBytes)) {
           try {
             fs.copyFileSync(masterIco, localIco);
-          } catch (e) {}
+          } catch (e) {
+            console.warn(`[DriverIconManager] Chưa thể cập nhật icon ${entry.name}:`, e.message);
+            continue;
+          }
         }
 
         // 3. Kiểm tra xem đã patch icon chưa
         const patchFlag = path.join(targetBinDir, '.icon_patched');
-        if (fs.existsSync(patchFlag)) continue;
+        if (fs.existsSync(patchFlag) && fs.readFileSync(patchFlag, 'utf8').trim() === iconDigest) continue;
 
         const rceditToRun = fs.existsSync(localRcedit) ? localRcedit : masterRcedit;
         const icoToUse = fs.existsSync(localIco) ? localIco : masterIco;
@@ -140,7 +146,7 @@ class DriverIconManager {
         // Chỉ ghi cờ đánh dấu nếu patch thành công
         if (patchSuccess) {
           try {
-            fs.writeFileSync(patchFlag, new Date().toISOString(), 'utf8');
+            fs.writeFileSync(patchFlag, iconDigest, 'utf8');
             console.log(`[DriverIconManager] Đã cập nhật icon thành công cho ${entry.name}`);
           } catch (e) {}
         }

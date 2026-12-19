@@ -1,92 +1,84 @@
+param([string]$SourcePath)
+
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-
 $rootDir = Split-Path -Parent $PSScriptRoot
-$srcJpg = 'C:\Users\pc\.gemini\antigravity\brain\b67fd359-b096-432b-807c-add19009a7fb\sv_browser_icon_1789954689107.jpg'
-$assetsDir = Join-Path $rootDir "assets"
-$destIco = Join-Path $assetsDir "icon.ico"
-$destPng = Join-Path $assetsDir "icon.png"
+if (-not $SourcePath) { $SourcePath = Join-Path $rootDir 'assets/logo-web-1.png' }
+$assetsDir = Join-Path $rootDir 'assets'
+$toolsDir = Join-Path $rootDir 'tools'
+New-Item -ItemType Directory -Force -Path $assetsDir, $toolsDir | Out-Null
 
-if (-not (Test-Path $assetsDir)) {
-    New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
+$image = [System.Drawing.Image]::FromFile($SourcePath)
+$frames = @{}
+try {
+    foreach ($size in @(16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024)) {
+        $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $stream = New-Object System.IO.MemoryStream
+        try {
+            # Preserve the supplied artwork's proportions on its navy background.
+            $graphics.Clear($image.GetPixel(0, 0))
+            $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $scale = [Math]::Min($size / $image.Width, $size / $image.Height)
+            $width = [single]($image.Width * $scale)
+            $height = [single]($image.Height * $scale)
+            $bounds = New-Object System.Drawing.RectangleF(([single]($size - $width) / 2), ([single]($size - $height) / 2), $width, $height)
+            $graphics.DrawImage($image, $bounds)
+            $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+            $frames[$size] = $stream.ToArray()
+        } finally {
+            $stream.Dispose()
+            $graphics.Dispose()
+            $bitmap.Dispose()
+        }
+    }
+} finally { $image.Dispose() }
+[System.IO.File]::WriteAllBytes((Join-Path $assetsDir 'icon.png'), $frames[1024])
+
+$icoPath = Join-Path $assetsDir 'icon.ico'
+$writer = New-Object System.IO.BinaryWriter([System.IO.File]::Create($icoPath))
+try {
+    $sizes = @(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    $writer.Write([uint16]0)
+    $writer.Write([uint16]1)
+    $writer.Write([uint16]$sizes.Count)
+    $offset = 6 + $sizes.Count * 16
+    foreach ($size in $sizes) {
+        $dimension = if ($size -eq 256) { 0 } else { $size }
+        $writer.Write([byte]$dimension)
+        $writer.Write([byte]$dimension)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
+        $writer.Write([uint16]1)
+        $writer.Write([uint16]32)
+        $writer.Write([uint32]$frames[$size].Length)
+        $writer.Write([uint32]$offset)
+        $offset += $frames[$size].Length
+    }
+    foreach ($size in $sizes) { $writer.Write([byte[]]$frames[$size]) }
+} finally { $writer.Dispose() }
+Copy-Item -LiteralPath $icoPath -Destination (Join-Path $toolsDir 'logo.ico') -Force
+
+# ICNS uses big-endian chunk lengths and PNG frames on modern macOS.
+function Write-BigEndian($writer, [uint32]$value) {
+    $bytes = [BitConverter]::GetBytes($value)
+    if ([BitConverter]::IsLittleEndian) { [Array]::Reverse($bytes) }
+    $writer.Write($bytes)
 }
-
-$img = [System.Drawing.Image]::FromFile($srcJpg)
-
-# Save master 256x256 PNG
-$masterBmp = New-Object System.Drawing.Bitmap(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-$g = [System.Drawing.Graphics]::FromImage($masterBmp)
-$g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-$g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-$g.DrawImage($img, 0, 0, 256, 256)
-$g.Dispose()
-
-if (Test-Path $destPng) { Remove-Item $destPng -Force }
-$masterBmp.Save($destPng, [System.Drawing.Imaging.ImageFormat]::Png)
-
-# Generate multi-res buffers: 256, 128, 64, 48, 32, 16
-$sizes = @(256, 128, 64, 48, 32, 16)
-$pngBuffers = New-Object System.Collections.ArrayList
-
-foreach ($sz in $sizes) {
-    $bmp = New-Object System.Drawing.Bitmap($sz, $sz, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g2 = [System.Drawing.Graphics]::FromImage($bmp)
-    $g2.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-    $g2.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $g2.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-    $g2.DrawImage($img, 0, 0, $sz, $sz)
-    $g2.Dispose()
-
-    $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $arr = $ms.ToArray()
-    $pngBuffers.Add(@{ Size = $sz; Bytes = $arr }) | Out-Null
-    $ms.Dispose()
-    $bmp.Dispose()
-}
-
-$masterBmp.Dispose()
-$img.Dispose()
-
-if (Test-Path $destIco) { Remove-Item $destIco -Force }
-
-# Build standard Windows ICO format with PNG streams
-$fs = New-Object System.IO.FileStream($destIco, [System.IO.FileMode]::Create)
-$bw = New-Object System.IO.BinaryWriter($fs)
-
-# ICONHEADER
-$bw.Write([uint16]0)
-$bw.Write([uint16]1)
-$bw.Write([uint16]$pngBuffers.Count)
-
-$offset = 6 + ($pngBuffers.Count * 16)
-
-foreach ($item in $pngBuffers) {
-    $sz = $item.Size
-    $bytes = $item.Bytes
-    
-    $w = if ($sz -eq 256) { 0 } else { $sz }
-    $h = if ($sz -eq 256) { 0 } else { $sz }
-    
-    $bw.Write([byte]$w)
-    $bw.Write([byte]$h)
-    $bw.Write([byte]0)   # Color count
-    $bw.Write([byte]0)   # Reserved
-    $bw.Write([uint16]1) # Planes
-    $bw.Write([uint16]32)# BitCount
-    $bw.Write([uint32]$bytes.Length) # BytesInRes
-    $bw.Write([uint32]$offset)       # ImageOffset
-    
-    $offset += $bytes.Length
-}
-
-foreach ($item in $pngBuffers) {
-    $bytes = $item.Bytes
-    $bw.Write($bytes)
-}
-
-$bw.Close()
-$fs.Close()
-
-Write-Host "Tạo thành công icon.ico! Kích thước:" (Get-Item $destIco).Length "bytes"
-Write-Host "Tạo thành công icon.png! Kích thước:" (Get-Item $destPng).Length "bytes"
+$types = [ordered]@{ icp4 = 16; icp5 = 32; icp6 = 64; ic07 = 128; ic08 = 256; ic09 = 512; ic10 = 1024 }
+$length = 8
+foreach ($size in $types.Values) { $length += 8 + $frames[$size].Length }
+$icnsPath = Join-Path $assetsDir 'icon.icns'
+$writer = New-Object System.IO.BinaryWriter([System.IO.File]::Create($icnsPath))
+try {
+    $writer.Write([Text.Encoding]::ASCII.GetBytes('icns'))
+    Write-BigEndian $writer $length
+    foreach ($entry in $types.GetEnumerator()) {
+        $writer.Write([Text.Encoding]::ASCII.GetBytes($entry.Key))
+        Write-BigEndian $writer (8 + $frames[$entry.Value].Length)
+        $writer.Write([byte[]]$frames[$entry.Value])
+    }
+} finally { $writer.Dispose() }
+Copy-Item -LiteralPath $icnsPath -Destination (Join-Path $assetsDir 'chrome.icns') -Force
+Write-Output 'Updated assets/icon.png, assets/icon.ico, tools/logo.ico, assets/icon.icns and assets/chrome.icns.'
