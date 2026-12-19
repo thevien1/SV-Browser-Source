@@ -1,7 +1,7 @@
 name: Build macOS
 on:
   push:
-    branches: ['codex/macos-build']
+    branches: ['codex/macos-build', 'codex/macos-arm64-adhoc']
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,11 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x64
-          - runner: macos-15
-            arch: arm64
+        include: ${{ fromJSON(github.ref_name == 'codex/macos-arm64-adhoc' && '[{"runner":"macos-15","arch":"arm64"}]' || '[{"runner":"macos-15-intel","arch":"x64"},{"runner":"macos-15","arch":"arm64"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -48,14 +44,20 @@ jobs:
       - shell: bash
         run: |
           set -o pipefail
+          BUILD_SCRIPT="build:mac"
+          if [[ "$GITHUB_REF_NAME" == "codex/macos-arm64-adhoc" ]]; then BUILD_SCRIPT="build:mac:arm64"; fi
           for attempt in 1 2; do
-            if npm run build:mac 2>&1 | tee -a build.log; then exit 0; fi
+            if npm run "$BUILD_SCRIPT" 2>&1 | tee -a build.log; then exit 0; fi
             echo "Retrying macOS packaging after attempt $attempt" | tee -a build.log
             sleep 5
           done
           exit 1
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify ad-hoc signing configuration and ARM64 bundle
+        if: github.ref_name == 'codex/macos-arm64-adhoc'
+        shell: bash
+        run: set -o pipefail; node scripts/verify-mac-adhoc.cjs 2>&1 | tee -a build.log
       - shell: bash
         run: set -o pipefail; node scripts/smoke-mac-app.cjs 2>&1 | tee -a build.log
       - name: Create download release
@@ -64,7 +66,9 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="mac-v${VERSION}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SV Browser macOS ${VERSION}" --notes "macOS Intel and Apple Silicon builds. Unsigned preview; Chrome profile smoke tests run on native macOS runners." || gh release view "$TAG"
+          NOTES="macOS build tested on native runners."
+          if [[ "$GITHUB_REF_NAME" == "codex/macos-arm64-adhoc" ]]; then NOTES="ARM64 ad-hoc build: identity=-, hardenedRuntime=false, notarize=false. Signature and packaged app verified on a native Apple Silicon runner."; fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SV Browser macOS ${VERSION}" --notes "$NOTES" || gh release view "$TAG"
           gh release upload "$TAG" dist-mac/${{ matrix.arch }}/*.dmg dist-mac/${{ matrix.arch }}/*.zip --clobber
       - uses: actions/upload-artifact@v4
         continue-on-error: true # GitHub Release above is the primary verified download.
@@ -96,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Publish after both Mac builds pass
+      - name: Publish after requested Mac builds pass
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

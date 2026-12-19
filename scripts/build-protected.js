@@ -99,6 +99,7 @@ function obfuscateFile(srcPath, destPath, options) {
 
 async function run() {
   if (macBuild && process.platform !== 'darwin') throw Error('Build macOS cần chạy trên máy Mac. Dùng workflow build-macos trên GitHub Actions hoặc npm run build:mac trên Mac.');
+  if (macBuild && process.argv.includes('--arm64') && process.arch !== 'arm64') throw Error('Build ARM64 cần chạy trên máy Mac Apple Silicon.');
   if (macBuild) require('./make-mac-icons.cjs');
   console.log('====================================================');
   console.log('  SV BROWSER - BẮT ĐẦU ĐÓNG GÓI & BẢO VỆ MÃ NGUỒN  ');
@@ -109,6 +110,7 @@ async function run() {
   // Tự động tăng số phiên bản lên 1 (ví dụ: 1.0.1 -> 1.0.2)
   const pkgPath = path.join(rootDir, 'package.json');
   const rootPkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  const adHocMac = macBuild && rootPkg.build?.mac?.identity === '-';
   const oldVer = rootPkg.version || "1.0.1";
   const verParts = oldVer.split('.');
   if (process.argv.includes('--no-bump')) {
@@ -254,7 +256,7 @@ async function run() {
     dependencies: rootPkg.dependencies,
     author: "SV Browser Team"
   };
-  if (macBuild) appPkg.macAutoUpdateSigned = Boolean(process.env.CSC_LINK);
+  if (macBuild) appPkg.macAutoUpdateSigned = !adHocMac && Boolean(process.env.CSC_LINK);
   fs.writeFileSync(path.join(stagingDir, 'package.json'), JSON.stringify(appPkg, null, 2), 'utf8');
 
   require('child_process').execSync(`${process.platform === 'win32' ? 'npm.cmd' : 'npm'} install --omit=dev --ignore-scripts --no-audit --no-fund`, { cwd: stagingDir, stdio: 'inherit' });
@@ -335,16 +337,24 @@ async function run() {
       category: 'public.app-category.productivity',
       target: ['dmg', 'zip'],
       artifactName: 'SV-Browser-${version}-mac-${arch}.${ext}',
-      ...(process.env.CSC_LINK ? {
+      ...(adHocMac ? {
+        identity: '-',
+        hardenedRuntime: false,
+        notarize: false
+      } : process.env.CSC_LINK ? {
         hardenedRuntime: true,
         entitlements: path.join(rootDir, 'scripts', 'entitlements.mac.plist'),
         entitlementsInherit: path.join(rootDir, 'scripts', 'entitlements.mac.plist'),
         notarize: true
       } : { identity: null })
     };
-    if (process.env.CSC_LINK) builderConfig.forceCodeSigning = true;
+    if (!adHocMac && process.env.CSC_LINK) builderConfig.forceCodeSigning = true;
     // Keep per-architecture updater metadata separate.
     builderConfig.directories.output = path.join(distDir, process.arch);
+    fs.mkdirSync(builderConfig.directories.output, { recursive: true });
+    fs.writeFileSync(path.join(builderConfig.directories.output, 'mac-build-settings.json'), JSON.stringify({
+      arch: process.arch, mac: builderConfig.mac, macAutoUpdateSigned: appPkg.macAutoUpdateSigned
+    }, null, 2), 'utf8');
   }
   const buildResult = await builder.build({
     publish: "never",

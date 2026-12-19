@@ -1,6 +1,6 @@
 {
   "name": "sv-browser",
-  "version": "1.0.84",
+  "version": "1.0.85",
   "description": "SV Browser Antidetect Multi-Browser Profile Manager & Automation",
   "main": "main.js",
   "scripts": {
@@ -9,7 +9,8 @@
     "build": "node scripts/build-protected.js",
     "build:mac": "node scripts/build-protected.js --mac --no-bump",
     "build:full": "node scripts/build-protected.js --include-drivers",
-    "release": "node scripts/upload-release.js"
+    "release": "node scripts/upload-release.js",
+    "build:mac:arm64": "node scripts/build-protected.js --mac --no-bump --arm64"
   },
   "keywords": [
     "antidetect",
@@ -31,5 +32,12 @@
   "dependencies": {
     "electron-updater": "^6.6.2",
     "proxy-chain": "^2.7.1"
+  },
+  "build": {
+    "mac": {
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false
+    }
   }
 }
