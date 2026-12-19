@@ -742,7 +742,7 @@ ipcMain.handle('browser:get-cores', async () => {
   return browserLauncher.getAvailableChromiumCores();
 });
 
-const { CORE_API, normalizeCores, platformName, downloadError, fetchCoreCatalog, matchInstalledCore } = require('./coreCatalog');
+const { CORE_API, prepareCoreDownloads, platformName, downloadError, fetchCoreCatalog, matchInstalledCore } = require('./coreCatalog');
 let availableCoreDownloads = [];
 const DriverDownloader = require('./driverDownloader');
 const driverDownloader = new DriverDownloader(resourceBase, appDataDir);
@@ -822,7 +822,7 @@ ipcMain.handle('driver:get-update-list', async (event, customServerUrl) => {
   }
 
   if (coresResponse?.appVersion) serverAppVersion = coresResponse.appVersion;
-  const coreList = normalizeCores(coresResponse);
+  const coreList = await prepareCoreDownloads(coresResponse);
   availableCoreDownloads = coreList;
 
   const results = coreList.map(item => {

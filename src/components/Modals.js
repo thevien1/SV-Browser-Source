@@ -3289,7 +3289,7 @@ export class ModalsComponent {
                   `}
                 </span>
               </div>
-              <div class="update-item-desc">${core.platform === 'macos' ? 'macOS' : 'Windows'} · ${core.description || core.name}</div>
+              <div class="update-item-desc">${core.platform === 'macos' ? `macOS${core.arch === 'arm64' ? ' · Apple Silicon (ARM64)' : core.arch === 'x64' ? ' · Intel (x64)' : ''}` : 'Windows'} · ${core.description || core.name}</div>
               ${core.downloadError ? `<div style="color:#c2410c;font-size:12px;margin-top:5px">${core.downloadError}</div>` : ''}
               <div class="core-status-section">
                 ${core.isInstalled ? `

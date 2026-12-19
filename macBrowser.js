@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFile } = require('child_process');
+const { execFile, spawnSync } = require('child_process');
 const { promisify } = require('util');
 const run = promisify(execFile);
 
@@ -20,6 +20,10 @@ function findChrome(folder) {
   }
   return null;
 }
+function supportsArchitecture(executable, arch = process.arch) {
+  const result = spawnSync('/usr/bin/lipo', ['-archs', executable], { encoding: 'utf8', timeout: 10000 });
+  return result.status === 0 && result.stdout.trim().split(/\s+/).includes(arch === 'arm64' ? 'arm64' : 'x86_64');
+}
 
 function detectBrowsers() {
   const names = { chrome: 'Google Chrome', chromium: 'Chromium', brave: 'Brave Browser', edge: 'Microsoft Edge', firefox: 'Firefox', mullvad: 'Mullvad Browser', opera: 'Opera' };
@@ -34,10 +38,8 @@ function detectBrowsers() {
 }
 
 async function catalogue() {
-  const { CORE_API, normalizeCores } = require('./coreCatalog');
-  const response = await fetch(CORE_API, { signal: AbortSignal.timeout(15000) });
-  if (!response.ok) throw Error(`Core API HTTP ${response.status}`);
-  return normalizeCores(await response.json(), 'darwin', process.arch);
+  const { CORE_API, fetchCoreCatalog, prepareCoreDownloads } = require('./coreCatalog');
+  return prepareCoreDownloads(await fetchCoreCatalog(CORE_API, fetch), 'darwin', process.arch, fetch);
 }
 
 function findApp(folder, depth = 0) {
@@ -95,7 +97,7 @@ async function install(driversDir, url, onProgress, targetName, core = {}) {
     const executable = findChrome(destination);
     await fs.promises.chmod(executable, 0o755);
     await require('./macIcons').applyChromeIcon(executable);
-    await fs.promises.writeFile(path.join(destination, 'version.json'), JSON.stringify({ version, platform: 'macos', arch: process.arch, downloadUrl: url }));
+    await fs.promises.writeFile(path.join(destination, 'version.json'), JSON.stringify({ version, platform: 'macos', arch: process.arch, downloadUrl: url, apiDownloadUrl: core.apiDownloadUrl || url }));
     onProgress('[3/3] Đã cài core macOS.');
     return { success: true, folderName, version, majorVersion: version.split('.')[0], path: executable };
   } finally {
@@ -103,4 +105,4 @@ async function install(driversDir, url, onProgress, targetName, core = {}) {
     await fs.promises.rm(temp, { recursive: true, force: true });
   }
 }
-module.exports = { platformKey, findChrome, detectBrowsers, catalogue, install };
+module.exports = { platformKey, findChrome, detectBrowsers, catalogue, install, supportsArchitecture };

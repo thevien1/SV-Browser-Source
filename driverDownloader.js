@@ -44,7 +44,7 @@ class DriverDownloader {
           if (!item.isDirectory() || (item.name !== folderName && item.name !== `ChromiumCore_v${majorVersion}`)) continue;
           const folderPath = path.join(base, item.name);
           const executable = require('./macBrowser').findChrome(folderPath);
-          if (executable) return { isInstalled: true, path: executable, folderPath };
+          if (executable && require('./macBrowser').supportsArchitecture(executable)) return { isInstalled: true, path: executable, folderPath };
         }
       }
       return { isInstalled: false };

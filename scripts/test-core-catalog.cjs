@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeCores, downloadError } = require('../coreCatalog');
-const { fetchCoreCatalog, matchInstalledCore } = require('../coreCatalog');
+const { fetchCoreCatalog, matchInstalledCore, prepareCoreDownloads } = require('../coreCatalog');
 const entries = [
   { id: 'mac', platform: 'macos', coreVersion: '156.0.8078.79', downloadUrl: 'https://github.com/ungoogled-software/ungoogled-chromium/archive/refs/tags/156.0.8078.79-1.zip' },
   { id: 'win155', platform: 'windows', coreVersion: '155', downloadUrl: 'https://github.com/Hibbiki/chromium-win64/releases/download/v155.0.8059.80-r1697595/chrome.7z' },
@@ -79,4 +79,32 @@ test('update manager renders Core 158 first with a download button and keeps ins
   const first = list.innerHTML.slice(list.innerHTML.indexOf('data-core-id='), list.innerHTML.lastIndexOf('data-core-id='));
   assert.match(first, /data-action="download"/); assert.doesNotMatch(first, /153\.0\.8010\.53/);
   assert.match(list.innerHTML, /153\.0\.8010\.53/);
+});
+
+test('generic official Mac snapshots choose the native artifact of the same API revision', async () => {
+  const intel = 'https://storage.googleapis.com/chromium-browser-snapshots/Mac/1737421/chrome-mac.zip';
+  const arm = intel.replace('/Mac/', '/Mac_Arm/');
+  const response = { data: [{ id: 'mac-156', platform: 'macos', coreVersion: '156.0.8078.79', downloadUrl: intel }] };
+  const requests = [];
+  const [core] = await prepareCoreDownloads(response, 'darwin', 'arm64', async (url, options) => {
+    requests.push({ url, method: options.method }); return { ok: true, headers: new Map([['content-length', '184255267']]) };
+  });
+  assert.deepEqual(requests, [{ url: arm, method: 'HEAD' }]); assert.equal(core.canInstall, true);
+  assert.equal(core.downloadUrl, arm); assert.equal(core.apiDownloadUrl, intel); assert.equal(core.arch, 'arm64'); assert.equal(core.version, '156.0.8078.79'); assert.equal(core.downloadSizeBytes, 184255267);
+  assert.equal(normalizeCores(response, 'darwin', 'x64')[0].downloadUrl, intel);
+  assert.equal(matchInstalledCore(core, [{ version: core.version, arch: 'x64' }]), undefined);
+  const native = { ...response.data[0], id: 'native-arm', downloadUrl: arm, arch: 'arm64' };
+  assert.equal(normalizeCores({ data: [...response.data, native] }, 'darwin', 'arm64')[0].id, 'native-arm');
+});
+
+test('missing architecture variants fail clearly without changing server revision or source', async () => {
+  const url = 'https://storage.googleapis.com/chromium-browser-snapshots/Mac/1737421/chrome-mac.zip';
+  const item = { platform: 'macos', version: '156', downloadUrl: url };
+  const [missing] = await prepareCoreDownloads([item], 'darwin', 'arm64', async () => ({ ok: false, status: 404 }));
+  assert.equal(missing.canInstall, false); assert.match(missing.downloadError, /404/);
+  assert.deepEqual(normalizeCores([{ ...item, arch: 'x64' }], 'darwin', 'arm64'), []);
+  const pinned = normalizeCores([{ ...item, sha256: 'pinned-intel-hash' }], 'darwin', 'arm64')[0];
+  assert.equal(pinned.downloadUrl, url); assert.equal(pinned.canInstall, false);
+  const other = normalizeCores([{ ...item, downloadUrl: 'https://example.com/chromium-browser-snapshots/Mac/1737421/chrome-mac.zip' }], 'darwin', 'arm64')[0];
+  assert.equal(other.downloadUrl.startsWith('https://example.com/'), true); assert.equal(other.architectureResolved, undefined);
 });

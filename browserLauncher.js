@@ -182,6 +182,7 @@ class BrowserLauncher extends EventEmitter {
 
           if (exePath) {
             if (process.platform === 'darwin') {
+              if (!require('./macBrowser').supportsArchitecture(exePath)) continue;
               try { version = JSON.parse(fs.readFileSync(path.join(folderPath, 'version.json'), 'utf8')).version; } catch {}
             }
             // Tìm version từ thư mục con trong Chrome-bin hoặc trực tiếp trong folder
@@ -214,6 +215,7 @@ class BrowserLauncher extends EventEmitter {
                 name: item.name,
                 version: version,
                 majorVersion: majorVersion,
+                ...(process.platform === 'darwin' ? { platform: 'macos', arch: process.arch } : {}),
                 path: exePath
               });
             }
