@@ -46,9 +46,9 @@ async function fitNativeBrowserWindow(send,targetId,desired){
   const screen=hostScreen();const rectangle=screen?.dipToScreenRect?screen.dipToScreenRect(null,desired):desired;
   const native=await winRequest({action:'set',pid,...rectangle});actual=screen?.screenToDipRect?screen.screenToDipRect(null,{x:native.x,y:native.y,width:native.width,height:native.height}):native;
  }else if(process.platform==='darwin'){
-  actual=await macRead(pid);const handle=actual.handle;
+  actual=await macRead(pid);const handle=actual.handle;console.log("MAC_INITIAL",JSON.stringify({desired,actual,info}));
   for(let i=0;i<4&&!matches(actual,desired);i++){
-   const {bounds}=await send('Browser.getWindowBounds',{windowId});const rx=bounds.width/actual.width,ry=bounds.height/actual.height;
+   const {bounds}=await send('Browser.getWindowBounds',{windowId});const rx=bounds.width/actual.width,ry=bounds.height/actual.height;console.log("MAC_ITER",JSON.stringify({i,bounds,actual,rx,ry}));
    await send('Browser.setWindowBounds',{windowId,bounds:{left:Math.round(bounds.left+(desired.x-actual.x)*rx),top:Math.round(bounds.top+(desired.y-actual.y)*ry),width:Math.round(desired.width*rx),height:Math.round(desired.height*ry)}});
    await new Promise(r=>setTimeout(r,120));actual=await macRead(pid,handle);
   }
