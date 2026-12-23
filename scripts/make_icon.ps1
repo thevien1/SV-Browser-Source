@@ -12,29 +12,53 @@ $image = [System.Drawing.Image]::FromFile($SourcePath)
 $frames = @{}
 try {
     foreach ($size in @(16, 20, 24, 32, 40, 48, 64, 96, 128, 256, 512, 1024)) {
-        $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        # Supersampling keeps the rounded alpha edge smooth at taskbar sizes.
+        $renderSize = $size * 2
+        $bitmap = New-Object System.Drawing.Bitmap($renderSize, $renderSize, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
         $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $outline = New-Object System.Drawing.Drawing2D.GraphicsPath
+        $small = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $downsample = [System.Drawing.Graphics]::FromImage($small)
         $stream = New-Object System.IO.MemoryStream
         try {
-            # Preserve the supplied artwork's proportions on its navy background.
-            $graphics.Clear($image.GetPixel(0, 0))
+            $graphics.Clear([System.Drawing.Color]::Transparent)
+            $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
             $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
             $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-            $scale = [Math]::Min($size / $image.Width, $size / $image.Height)
+            $diameter = [single]($renderSize * 0.44)
+            $edge = [single]($renderSize - $diameter)
+            $outline.AddArc(0, 0, $diameter, $diameter, 180, 90)
+            $outline.AddArc($edge, 0, $diameter, $diameter, 270, 90)
+            $outline.AddArc($edge, $edge, $diameter, $diameter, 0, 90)
+            $outline.AddArc(0, $edge, $diameter, $diameter, 90, 90)
+            $outline.CloseFigure()
+            $graphics.SetClip($outline)
+            $graphics.Clear($image.GetPixel(0, 0))
+            $scale = [Math]::Min($renderSize / $image.Width, $renderSize / $image.Height)
             $width = [single]($image.Width * $scale)
             $height = [single]($image.Height * $scale)
-            $bounds = New-Object System.Drawing.RectangleF(([single]($size - $width) / 2), ([single]($size - $height) / 2), $width, $height)
+            $bounds = New-Object System.Drawing.RectangleF(([single]($renderSize - $width) / 2), ([single]($renderSize - $height) / 2), $width, $height)
             $graphics.DrawImage($image, $bounds)
-            $bitmap.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
+            $downsample.Clear([System.Drawing.Color]::Transparent)
+            $downsample.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $downsample.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $downsample.DrawImage($bitmap, 0, 0, $size, $size)
+            $small.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
             $frames[$size] = $stream.ToArray()
         } finally {
             $stream.Dispose()
+            $downsample.Dispose()
+            $small.Dispose()
+            $outline.Dispose()
             $graphics.Dispose()
             $bitmap.Dispose()
         }
     }
 } finally { $image.Dispose() }
 [System.IO.File]::WriteAllBytes((Join-Path $assetsDir 'icon.png'), $frames[1024])
+$rendererAssets = Join-Path $rootDir 'src/assets'
+New-Item -ItemType Directory -Force -Path $rendererAssets | Out-Null
+[System.IO.File]::WriteAllBytes((Join-Path $rendererAssets 'brand.png'), $frames[1024])
 
 $icoPath = Join-Path $assetsDir 'icon.ico'
 $writer = New-Object System.IO.BinaryWriter([System.IO.File]::Create($icoPath))

@@ -1,3 +1,4 @@
+import { brandIconUrl } from '../branding.js';
 import { uiIcon } from './UIIcons.js';
 /**
  * Component: PlaceholderViewComponent
@@ -24,7 +25,7 @@ export class PlaceholderViewComponent {
 
     if (tabName === 'about') {
       const version = await window.api.getAppVersion();
-      this.container.innerHTML = `<section class="about-page"><div class="about-orb"></div><div class="about-brand"><img src="../assets/icon.png" alt="SV Browser"><span class="page-eyebrow">YOUR WORKSPACE. YOUR FLOW.</span><h1>SV Browser</h1><p>Không gian làm việc dành cho mọi profile của bạn.</p><span class="about-version">Phiên bản ${version}</span></div><div class="about-features"><div>${uiIcon('profiles',26)}<h3>Profiles tập trung</h3><p>Sắp xếp hồ sơ, nhóm và ghi chú trong một không gian gọn gàng.</p></div><div>${uiIcon('automation',26)}<h3>Làm việc liền mạch</h3><p>Kết nối kịch bản tự động và tiếp tục quy trình của bạn.</p></div><div>${uiIcon('log',26)}<h3>Theo dõi rõ ràng</h3><p>Xem lại lịch sử mở profile ngay trên máy đang sử dụng.</p></div></div><div class="about-links"><a href="https://svbrowser.site" target="_blank" rel="noopener noreferrer">Trang chủ ↗</a><a href="https://svbrowser.site/docs" target="_blank" rel="noopener noreferrer">Tài liệu sử dụng ↗</a></div><p class="about-copyright">SV Browser · Profile & Automation Workspace</p></section>`;
+      this.container.innerHTML = `<section class="about-page"><div class="about-orb"></div><div class="about-brand"><img src="${brandIconUrl}" alt="SV Browser"><span class="page-eyebrow">YOUR WORKSPACE. YOUR FLOW.</span><h1>SV Browser</h1><p>Không gian làm việc dành cho mọi profile của bạn.</p><span class="about-version">Phiên bản ${version}</span></div><div class="about-features"><div>${uiIcon('profiles',26)}<h3>Profiles tập trung</h3><p>Sắp xếp hồ sơ, nhóm và ghi chú trong một không gian gọn gàng.</p></div><div>${uiIcon('automation',26)}<h3>Làm việc liền mạch</h3><p>Kết nối kịch bản tự động và tiếp tục quy trình của bạn.</p></div><div>${uiIcon('log',26)}<h3>Theo dõi rõ ràng</h3><p>Xem lại lịch sử mở profile ngay trên máy đang sử dụng.</p></div></div><div class="about-links"><a href="https://svbrowser.site" target="_blank" rel="noopener noreferrer">Trang chủ ↗</a><a href="https://svbrowser.site/docs" target="_blank" rel="noopener noreferrer">Tài liệu sử dụng ↗</a></div><p class="about-copyright">SV Browser · Profile & Automation Workspace</p></section>`;
       this.container.style.display = 'flex';
       return;
     }

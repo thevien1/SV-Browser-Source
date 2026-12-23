@@ -63,7 +63,7 @@ test('Purpose documents every function with copyable GET URLs and correct extens
 });
 
 test('desktop Documentation exposes a Purpose button and uses the configured API port',async()=>{
- const vm=require('node:vm'),source=fs.readFileSync(path.join(__dirname,'../src/components/PlaceholderView.js'),'utf8').replace(/^import .*$/m,'').replace('export class PlaceholderViewComponent','class PlaceholderViewComponent');
+ const vm=require('node:vm'),source=fs.readFileSync(path.join(__dirname,'../src/components/PlaceholderView.js'),'utf8').replace(/^import .*$/mg,'').replace('export class PlaceholderViewComponent','class PlaceholderViewComponent');
  const buttons=new Map(),opened=[];const container={style:{},innerHTML:'',querySelector:id=>{if(!buttons.has(id))buttons.set(id,{});return buttons.get(id);}};
  const context={document:{},window:{api:{getSettings:async()=>({apiPort:9876}),openExternal:url=>opened.push(url)}},uiIcon:()=>''};vm.createContext(context);vm.runInContext(source+';globalThis.View=PlaceholderViewComponent',context);
  const view=new context.View({container});await view.showDeveloperDocsView();assert.ok(container.innerHTML.includes('Hướng dẫn chức năng / Purpose'));assert.ok(container.innerHTML.includes('http://localhost:9876/purpose'));

@@ -247,6 +247,10 @@ async function run() {
   const assetsDir = path.join(rootDir, 'assets');
   if (fs.existsSync(assetsDir)) {
     copyDirRecursive(assetsDir, path.join(stagingDir, 'assets'));
+    // Mac packaging can exclude build icons at root; renderer images live with src.
+    const rendererAssets = path.join(stagingDir, 'src', 'assets');
+    fs.mkdirSync(rendererAssets, { recursive: true });
+    fs.copyFileSync(path.join(assetsDir, 'icon.png'), path.join(rendererAssets, 'brand.png'));
   }
 
   // Tạo package.json sạch cho ứng dụng (chỉ chứa metadata cần thiết, không lộ keygen hay devDependencies)

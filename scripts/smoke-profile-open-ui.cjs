@@ -4,7 +4,9 @@ const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { CDP } = require('../profileRuntime');
 const root = process.env.SV_UI_TEST_ROOT ? path.resolve(process.env.SV_UI_TEST_ROOT) : path.resolve(__dirname, '..');
-const html = `<!doctype html><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/workspace.css"><link rel="stylesheet" href="/src/controls.css"><div id="view-profiles"></div><script type="module">
+const html = `<!doctype html><link rel="stylesheet" href="/src/style.css"><link rel="stylesheet" href="/src/workspace.css"><link rel="stylesheet" href="/src/controls.css"><div id="view-profiles"></div><aside id="sidebar" style="display:none"></aside><div id="view-placeholder" style="display:none"></div><script type="module">
+import { SidebarComponent } from '/src/components/Sidebar.js';
+import { PlaceholderViewComponent } from '/src/components/PlaceholderView.js';
 import { ProfilesViewComponent } from '/src/components/ProfilesView.js';
 import { ModalsComponent } from '/src/components/Modals.js';
 import { enhanceSelects } from '/src/components/PrettySelect.js';
@@ -48,7 +50,15 @@ try {
  navigator.clipboard.writeText=async()=>{throw Error('Test clipboard failure')};if(await window.copyToClipboard('test'))throw Error('Failed clipboard reported success');if(!document.querySelector('#gpm-global-toast').classList.contains('is-warning'))throw Error('Clipboard failure needs an error toast');
  navigator.clipboard.writeText=async text=>{copied=text};await window.copyToClipboard('one','Đã sao chép ID profile');
  await new Promise(r=>setTimeout(r,3200));if(!document.querySelector('#gpm-global-toast').hidden)throw Error('Toast did not auto-dismiss');
- window.__report={success:true,launches:count,reads,tagsUpdatedAt:view.profiles.find(p=>p.id==='one').tagsUpdatedAt};
+ new SidebarComponent().render();
+ const mark=document.querySelector('.brand-icon');await mark.decode();
+ if(mark.naturalWidth!==1024||!mark.currentSrc.includes('/src/assets/brand.png'))throw Error('Packaged renderer branding missing');
+ if(parseFloat(getComputedStyle(mark).borderRadius)<8)throw Error('Sidebar brand corners missing');
+ const c=document.createElement('canvas');c.width=c.height=1024;const ctx=c.getContext('2d');ctx.drawImage(mark,0,0);
+ if(ctx.getImageData(0,0,1,1).data[3]!==0||ctx.getImageData(512,512,1,1).data[3]<250)throw Error('Rounded icon alpha invalid');
+ window.api.getAppVersion=async()=>'test';await new PlaceholderViewComponent().show('about','Giới thiệu');
+ const about=document.querySelector('.about-brand img');await about.decode();if(about.naturalWidth!==1024)throw Error('About logo missing');
+ window.__report={success:true,brandLoaded:true,rounded:true,launches:count,reads,tagsUpdatedAt:view.profiles.find(p=>p.id==='one').tagsUpdatedAt};
 }catch(error){window.__report={success:false,error:error.stack};}
 </script>`;
 (async () => {
@@ -71,7 +81,7 @@ try {
    if(target){const {sessionId}=await cdp.send('Target.attachToTarget',{targetId:target.targetId,flatten:true});const result=await cdp.send('Runtime.evaluate',{expression:'window.__report',returnByValue:true},sessionId);report=result.result.value;await cdp.send('Target.detachFromTarget',{sessionId});if(report)break;}
    await new Promise(r=>setTimeout(r,100));
   }
-  assert.ok(report,'UI report missing');assert.equal(report.success,true,report.error);assert.equal(report.launches,2);console.log('PASS checkbox, copy success/failure toast, auto-dismiss, confirmation/cancel, prompt, custom alert; profile time/sort unchanged:',JSON.stringify(report));
+  assert.ok(report,'UI report missing');assert.equal(report.success,true,report.error);assert.equal(report.launches,2);console.log('PASS branding/rounded alpha, checkbox, copy success/failure toast, auto-dismiss, confirmation/cancel, prompt, custom alert; profile time/sort unchanged:',JSON.stringify(report));
  } finally {
   const exit=child.exitCode===null?once(child,'exit'):Promise.resolve();
   if(cdp){try{await cdp.send('Browser.close')}catch{}cdp.close()}else child.kill();

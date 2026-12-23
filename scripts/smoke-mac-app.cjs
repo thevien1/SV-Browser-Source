@@ -15,6 +15,9 @@ const assert = require('node:assert/strict');
   const iconName = execFileSync('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleIconFile', plist], { encoding: 'utf8' }).trim();
   const packagedIcon = await fs.readFile(path.resolve(path.dirname(binary), '..', 'Resources', iconName.endsWith('.icns') ? iconName : iconName + '.icns'));
   assert.deepEqual(packagedIcon, icon, 'Packaged Mac app must use the supplied SV icon');
+  const asar = require('@electron/asar');
+  const packagedBrand = asar.extractFile(path.resolve(path.dirname(binary), '..', 'Resources', 'app.asar'), 'src/assets/brand.png');
+  assert.deepEqual(packagedBrand, await fs.readFile('assets/icon.png'), 'Renderer branding must be bundled inside app.asar');
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), 'sv-app-smoke-'));
   const child = spawn(binary, ['--remote-debugging-port=59222', `--user-data-dir=${temp}`], { stdio: ['ignore', 'ignore', 'pipe'] });
   let errors = '';
@@ -47,6 +50,16 @@ const assert = require('node:assert/strict');
         await new Promise(r => setTimeout(r, 500));
       }
       assert.ok(found, `Packaged UI or preload failed: ${errors}`);
+      const brandReply = new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('Brand image check timeout')), 10000);
+        ws.addEventListener('message', event => { clearTimeout(timer); resolve(JSON.parse(event.data)); }, { once: true });
+      });
+      ws.send(JSON.stringify({ id: 999, method: 'Runtime.evaluate', params: {
+        expression: "(async()=>{const img=document.querySelector('.brand-icon');if(!img)return false;await img.decode();return img.naturalWidth===1024&&img.currentSrc.includes('/src/assets/brand.png')&&parseFloat(getComputedStyle(img).borderRadius)>=8})()",
+        awaitPromise:true, returnByValue:true
+      } }));
+      assert.equal((await brandReply).result?.result?.value, true, 'Mac sidebar logo must load and have rounded corners');
+      console.log('PASS: packaged Mac sidebar logo decodes from renderer assets with rounded corners.');
       const historyReply = new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(Error('History IPC timeout')), 5000);
         ws.addEventListener('message', event => { clearTimeout(timer); resolve(JSON.parse(event.data)); }, { once: true });
