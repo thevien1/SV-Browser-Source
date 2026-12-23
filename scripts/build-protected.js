@@ -164,6 +164,7 @@ async function run() {
     'main.js',
     'activityStore.js',
     'macBrowser.js',
+    'macArchitecture.js',
     'macMullvadLifecycle.js',
     'macUpdates.js',
     'macIcons.js',
@@ -337,7 +338,7 @@ async function run() {
       icon: path.join(rootDir, 'assets', 'icon.icns'),
       category: 'public.app-category.productivity',
       target: ['dmg', 'zip'],
-      artifactName: 'SV-Browser-${version}-mac-${arch}.${ext}',
+      artifactName: process.arch === 'x64' ? 'SV-Browser-${version}-mac-Intel-${arch}.${ext}' : 'SV-Browser-${version}-mac-${arch}.${ext}',
       ...(adHocMac ? {
         identity: '-',
         hardenedRuntime: false,

@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { execFile, spawnSync } = require('child_process');
+const { execFile } = require('child_process');
+const { readMacArchitectures } = require('./macArchitecture');
 const { promisify } = require('util');
 const run = promisify(execFile);
 
@@ -21,8 +22,8 @@ function findChrome(folder) {
   return null;
 }
 function supportsArchitecture(executable, arch = process.arch) {
-  const result = spawnSync('/usr/bin/lipo', ['-archs', executable], { encoding: 'utf8', timeout: 10000 });
-  return result.status === 0 && result.stdout.trim().split(/\s+/).includes(arch === 'arm64' ? 'arm64' : 'x86_64');
+  try { return readMacArchitectures(executable).includes(arch); }
+  catch { return false; }
 }
 
 function detectBrowsers() {
@@ -87,9 +88,7 @@ async function install(driversDir, url, onProgress, targetName, core = {}) {
     } else await run('/usr/bin/ditto', ['-x', '-k', archive, unpack]);
     const found = findApp(isDmg ? mount : unpack);
     if (!found) throw Error('Gói tải không chứa Chromium.app/Google Chrome.app đã build. Nếu đây là mã nguồn, hãy sửa downloadUrl trên server.');
-    const { stdout } = await run('/usr/bin/lipo', ['-archs', found.executable]);
-    const requiredArch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
-    if (!stdout.trim().split(/\s+/).includes(requiredArch)) throw Error(`Core không hỗ trợ kiến trúc máy Mac này (${process.arch}). Hãy chọn bản đúng kiến trúc trên server.`);
+    if (!supportsArchitecture(found.executable)) throw Error(`Core không hỗ trợ kiến trúc máy Mac này (${process.arch}) hoặc file thực thi không hợp lệ. Hãy chọn bản đúng kiến trúc trên server.`);
     const destination = path.join(driversDir, folderName);
     await fs.promises.mkdir(destination, { recursive: true });
     const bundle = path.join(destination, path.basename(found.bundle));

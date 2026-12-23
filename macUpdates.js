@@ -43,7 +43,8 @@ async function findMacUpdate(currentVersion, arch = process.arch, request = fetc
         if (release.draft || release.prerelease) continue;
         const version = release.tag_name?.match(/^(?:mac-)?v?(\d+\.\d+\.\d+)$/)?.[1];
         if (!version || compareVersions(version, currentVersion) <= 0) continue;
-        const asset = release.assets?.find(a => a.name === `SV-Browser-${version}-mac-${arch}.dmg`);
+        const names = arch === 'x64' ? [`SV-Browser-${version}-mac-Intel-x64.dmg`, `SV-Browser-${version}-mac-x64.dmg`] : [`SV-Browser-${version}-mac-${arch}.dmg`];
+        const asset = names.map(name => release.assets?.find(a => a.name === name)).find(Boolean);
         if (!asset) continue;
         const url = new URL(asset.browser_download_url);
         if (url.origin !== 'https://github.com' || !url.pathname.startsWith(`/${repo}/releases/download/`)) continue;

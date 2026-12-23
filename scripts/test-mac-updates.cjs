@@ -55,3 +55,17 @@ test('GitHub update avoids unnecessary API fallback; API failures cannot fabrica
  assert.equal(result.version,'1.0.60');assert.equal(api,0);
  await assert.rejects(findMacUpdate('1.0.59','x64',async url=>{if(url.includes('api.github.com'))throw Error('offline');return ok({});}),/Không thể kết nối/);
 });
+
+
+test('Intel-labelled releases are preferred and keep legacy x64 fallback', async () => {
+  const version = '1.0.88', intel = 'SV-Browser-1.0.88-mac-Intel-x64.dmg';
+  const legacy = release('mac-v1.0.88', 'x64');
+  const explicit = { name: intel, browser_download_url: macUrl(version).replace('mac-x64', 'mac-Intel-x64') };
+  const item = { ...legacy, assets: [...legacy.assets, explicit] };
+  const request = async url => ok(url.includes('api.github.com') ? url.includes('SV-Browser-Source') ? [item] : [] : { isUpToDate: true });
+  assert.equal((await findMacUpdate('1.0.87', 'x64', request)).downloadUrl, explicit.browser_download_url);
+  assert.equal(await findMacUpdate('1.0.88', 'x64', request), null);
+  item.assets = [explicit];
+  assert.equal((await findMacUpdate('1.0.87', 'x64', request)).downloadUrl, explicit.browser_download_url);
+  assert.equal(await findMacUpdate('1.0.87', 'arm64', request), null);
+});

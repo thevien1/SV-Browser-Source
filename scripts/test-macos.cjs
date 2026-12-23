@@ -6,7 +6,7 @@ const path = require('node:path');
 
 function loadMac(arch, existing = new Set()) {
   const context = { module: { exports: {} }, process: { arch }, URL, AbortSignal,
-    require(name) { return name === 'fs' ? { existsSync: p => existing.has(p) } : name === './coreCatalog' ? require('../coreCatalog') : require(name); },
+    require(name) { return name === 'fs' ? { existsSync: p => existing.has(p) } : name === './coreCatalog' ? require('../coreCatalog') : name === './macArchitecture' ? require('../macArchitecture') : require(name); },
     fetch: async () => ({ ok: true, json: async () => ({ cores: [{ version: '130.0.1.2', platform: 'macos', arch, downloadUrl: `https://example.com/${arch}.zip` }] }) }) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'macBrowser.js'), 'utf8'), context);
   return context.module.exports;

@@ -20,6 +20,9 @@ const BrowserLauncher = require('../browserLauncher');
     }
     await mac.install(launcher.driverDataDir, core.downloadUrl, console.log, core.name, core);
     assert.equal(launcher.getAvailableChromiumCores()[0].version, core.version);
+    const nativeExe = launcher.getExecutable('chrome', core.version).path;
+    assert.equal(mac.supportsArchitecture(nativeExe), true);
+    console.log('PASS: native core installation and architecture detection use Mach-O headers without Xcode/lipo.');
     for (const id of ['mac-profile-a', 'mac-profile-b']) {
       const result = await launcher.launchProfile({ id, name: id, browserType: 'chrome', version: core.version, proxy: 'No Proxy' }, null, { headless: true });
       assert.equal(result.success, true, JSON.stringify(result));
