@@ -11,7 +11,7 @@ if (require.main === module) (async () => {
   const version = require('../package.json').version;
   const releases = [];
   for (let page = 1; ; page++) {
-    const response = await fetch('https://api.github.com/repos/thevien1/SV-Browser-Source/releases?per_page=100&page=' + page, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+    const response = await fetch('https://api.github.com/repos/thevien1/SV-Browser-Source/releases?per_page=100&page=' + page, { signal: AbortSignal.timeout(15000), cache: 'no-store', headers: process.env.GH_TOKEN ? { Authorization: 'Bearer ' + process.env.GH_TOKEN } : {} });
     if (!response.ok) throw Error('Release version check HTTP ' + response.status);
     const rows = await response.json();
     if (!Array.isArray(rows)) throw Error('Invalid release list');

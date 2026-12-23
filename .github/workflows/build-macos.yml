@@ -19,7 +19,10 @@ jobs:
           node-version: 22
           cache: npm
       - name: Reject release version downgrades
-        run: node scripts/check-release-version.cjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: set -o pipefail; node scripts/check-release-version.cjs 2>&1 | tee -a build.log
       - shell: bash
         run: set -o pipefail; npm ci 2>&1 | tee -a build.log
       - shell: bash
