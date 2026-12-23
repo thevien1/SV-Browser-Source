@@ -1,0 +1,25 @@
+name: Publish verified Intel 1.0.88 installer
+on:
+  push:
+    branches: ['codex/publish-intel-build']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish_verified_intel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the completed Intel installer while ARM64 finishes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          INTEL=$(gh api repos/$GH_REPO/actions/runs/51232448107/jobs --jq '[.jobs[] | select(.name == "build (macos-15-intel, x64)") | .conclusion][0]')
+          [[ "$INTEL" == "success" ]]
+          for NAME in SV-Browser-1.0.88-mac-Intel-x64.dmg SV-Browser-1.0.88-mac-Intel-x64.zip SV-Browser-1.0.88-mac-x64.dmg; do
+            COUNT=$(gh release view mac-v1.0.88 --json assets --jq ".assets | map(select(.name == \"$NAME\")) | length")
+            [[ "$COUNT" == "1" ]]
+          done
+          gh release edit mac-v1.0.88 --draft=false
