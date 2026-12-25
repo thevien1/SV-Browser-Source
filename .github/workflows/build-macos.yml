@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.ref_name == 'codex/macos-arm64-adhoc' && '[{"runner":"macos-15","arch":"arm64"}]' || '[{"runner":"macos-15-intel","arch":"x64"},{"runner":"macos-15","arch":"arm64"}]') }}
+        include: [{"runner":"macos-15-intel","arch":"x64"}]
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +71,6 @@ jobs:
         run: |
           set -o pipefail
           BUILD_SCRIPT="build:mac"
-          if [[ "$GITHUB_REF_NAME" == "codex/macos-arm64-adhoc" ]]; then BUILD_SCRIPT="build:mac:arm64"; fi
           for attempt in 1 2; do
             if npm run "$BUILD_SCRIPT" 2>&1 | tee -a build.log; then exit 0; fi
             echo "Retrying macOS packaging after attempt $attempt" | tee -a build.log
@@ -85,6 +84,16 @@ jobs:
         run: set -o pipefail; node scripts/verify-mac-adhoc.cjs 2>&1 | tee -a build.log
       - shell: bash
         run: set -o pipefail; node scripts/smoke-mac-app.cjs 2>&1 | tee -a build.log
+      - name: Build and verify Apple Silicon package on Intel
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          npm run build:mac:arm64 -- --reuse-icons 2>&1 | tee -a build.log
+          SV_MAC_TARGET_ARCH=arm64 node scripts/verify-mac-adhoc.cjs 2>&1 | tee -a build.log
+          node scripts/smoke-cross-mac-app.cjs 2>&1 | tee -a build.log
+          node scripts/verify-mac-adhoc.cjs 2>&1 | tee -a build.log
       - name: Preserve Intel update links for earlier app versions
         if: matrix.arch == 'x64'
         shell: bash
@@ -99,18 +108,10 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="mac-v${VERSION}"
-          NOTES="macOS build tested on native runners."
-          if [[ "$GITHUB_REF_NAME" == "codex/macos-arm64-adhoc" ]]; then NOTES="ARM64 ad-hoc build: identity=-, hardenedRuntime=false, notarize=false. Signature and packaged app verified on a native Apple Silicon runner."; fi
+          NOTES="Intel app tested natively. Apple Silicon package cross-built on Mac Intel: ARM64 executable/helper architectures, signature, resources, JavaScript modules and renderer verified; ARM64 native execution not performed."
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SV Browser macOS ${VERSION}" --notes "$NOTES" || gh release view "$TAG"
-          gh release upload "$TAG" dist-mac/${{ matrix.arch }}/*.dmg dist-mac/${{ matrix.arch }}/*.zip --clobber
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true # GitHub Release above is the primary verified download.
-        with:
-          name: SV-Browser-mac-${{ matrix.arch }}
-          path: |
-            dist-mac/**/*.dmg
-            dist-mac/**/*.zip
-            dist-mac/**/*.yml
+          gh release edit "$TAG" --target "$GITHUB_SHA" --notes "$NOTES"
+          gh release upload "$TAG" dist-mac/x64/*.dmg dist-mac/x64/*.zip dist-mac/arm64/*.dmg dist-mac/arm64/*.zip --clobber
       - name: Record build result
         if: always()
         env:
@@ -122,11 +123,13 @@ jobs:
           git init
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for BUILD_ARCH in x64 arm64; do
           printf 'status=%s\narch=%s\ncommit=%s\nrun=https://github.com/%s/actions/runs/%s\n' "$BUILD_STATUS" "$BUILD_ARCH" "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > result.txt
           if [[ -f "$GITHUB_WORKSPACE/build.log" ]]; then tail -n 180 "$GITHUB_WORKSPACE/build.log" > build.log; fi
           git add result.txt build.log
           git commit -m "Record macOS build result"
-          git -c http.https://github.com/.extraheader="$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)" push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/codex/macos-result-${{ matrix.arch }}
+          git -c http.https://github.com/.extraheader="$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)" push --force "https://github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/codex/macos-result-$BUILD_ARCH
+          done
 
   publish:
     needs: build

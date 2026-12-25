@@ -1,0 +1,16 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const asar=require('@electron/asar');
+assert.equal(process.platform,'darwin');
+const app=path.resolve('dist-mac/arm64/mac-arm64/SV Browser.app');
+const resources=path.join(app,'Contents/Resources'),archive=path.join(resources,'app.asar');
+const pkg=JSON.parse(asar.extractFile(archive,'package.json'));
+assert.equal(pkg.version,require('../package.json').version);
+assert.ok(asar.extractFile(archive,'src/assets/brand.png').equals(fs.readFileSync('assets/icon.png')));
+const hostElectron=require('electron');
+const moduleCheck="const assert=require('assert/strict');const root="+JSON.stringify(archive)+";const q=require(root+'/profileQuota.js');assert.throws(()=>q.assertProfileCapacity({isActivated:true,licenseType:'monthly'},20,1));q.assertProfileCapacity({isActivated:true,licenseType:'lifetime'},27,1);const M=require(root+'/licenseManager.js');const m=Object.create(M.prototype);assert.equal(m.getLicenseStatus({payload:{type:'custom',days:0},serverLicenseType:'custom',serverSynced:true,expiresAt:0}).profileLimit,20);require(root+'/automateLauncher.js').launchAutomateEditor({installed:false}).then(r=>assert.equal(r.success,false));";
+execFileSync(hostElectron,['-e',moduleCheck],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},stdio:'inherit',timeout:30000});
+const chrome=require('../macBrowser').detectBrowsers().chrome;
+assert.ok(chrome,'Host Chrome fixture required for cross-package renderer verification');
+execFileSync(hostElectron,[path.resolve('scripts/smoke-profile-open-ui.cjs')],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1',SV_UI_TEST_ROOT:archive,SV_CHROME_TEST_EXE:chrome},stdio:'inherit',timeout:60000});
+console.log('PASS ARM64 cross-package: version, packaged quota/launcher modules, renderer logo and interactions. ARM64 native execution not performed on Intel.');
