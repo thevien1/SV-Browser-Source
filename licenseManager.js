@@ -304,9 +304,10 @@ class LicenseManager {
     const licenseType = String(stored.serverLicenseType || stored.payload?.type || '').toLowerCase();
     const isLifetime = licenseType === 'lifetime';
 
-    if (isLifetime) {
+    const hasUnlimitedDuration = isLifetime || (stored.serverSynced === true && stored.expiresAt === 0 && licenseType !== 'trial');
+    if (hasUnlimitedDuration) {
       // Vĩnh viễn thì không cần trừ, vô hạn thời gian
-      daysLeftStr = 'Vô hạn (Vĩnh viễn)';
+      daysLeftStr = isLifetime ? 'Vô hạn (Vĩnh viễn)' : 'Không đặt ngày hết hạn';
       isExpired = false;
     } else {
       // Có thời hạn: Lấy theo đã lưu mà trừ ra (expiresAt - now)

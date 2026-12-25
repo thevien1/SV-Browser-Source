@@ -59,3 +59,10 @@ test('Desktop creation refreshes server status instead of using a stale lifetime
  await assert.rejects(handlers.get('profiles:batch-create')(null,{count:1}),/Key đã khóa/);
  assert.equal(store.profiles.length,20);
 });
+
+
+test('server-confirmed custom keys without expiry remain valid but are restricted to 20 profiles',()=>{
+ const manager=Object.create(LicenseManager.prototype);
+ const status=manager.getLicenseStatus({payload:{type:'custom',days:0},serverLicenseType:'custom',serverSynced:true,expiresAt:0,activatedAt:Date.now()});
+ assert.equal(status.isActivated,true);assert.equal(status.isLifetime,false);assert.equal(status.profileLimit,20);
+});
