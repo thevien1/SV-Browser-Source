@@ -175,6 +175,8 @@ async function run() {
     'licensePolicy.js',
     'browserLauncher.js',
     'profileStore.js',
+    'profileQuota.js',
+    'automateLauncher.js',
     'proxyStore.js',
     'proxyChecker.js',
     'proxyConnection.js',

@@ -68,6 +68,7 @@ try {
 // Khởi tạo các services
 const licenseManager = new LicenseManager(appDataDir);
 const profileStore = new ProfileStore(appDataDir);
+profileStore.setLicenseStatus({ isActivated: false });
 const proxyStore = new ProxyStore(appDataDir);
 const extensionStore = new ExtensionStore(resourceBase, appDataDir);
 const savedSettings = profileStore.getSettings();
@@ -281,21 +282,14 @@ ipcMain.handle('profiles:get-all', async () => {
   });
 });
 
-ipcMain.handle('profiles:create', async (event, data) => {
-  const lic = await licenseManager.checkStatus();
-  if (!lic || !lic.isActivated || lic.isExpired) {
-    return { success: false, message: 'Bản quyền chưa được kích hoạt hoặc đã hết hạn. Vui lòng nhập License Key hợp lệ!' };
-  }
-  return profileStore.createProfile(data);
-});
-
-ipcMain.handle('profiles:batch-create', async (event, options) => {
-  const lic = await licenseManager.checkStatus();
-  if (!lic || !lic.isActivated || lic.isExpired) {
-    return { success: false, message: 'Bản quyền chưa được kích hoạt hoặc đã hết hạn. Vui lòng nhập License Key hợp lệ!' };
-  }
-  return profileStore.batchCreate(options);
-});
+async function withProfileCreation(action) {
+  const status = await licenseManager.checkStatus();
+  profileStore.setLicenseStatus(status || { isActivated: false });
+  if (!status?.isActivated || status.isExpired || status.isBlocked) throw Error(status?.message || 'Bản quyền chưa kích hoạt hoặc đã hết hạn.');
+  return action();
+}
+ipcMain.handle('profiles:create', async (event, data) => withProfileCreation(() => profileStore.createProfile(data)));
+ipcMain.handle('profiles:batch-create', async (event, options) => withProfileCreation(() => profileStore.batchCreate(options)));
 
 ipcMain.handle('profiles:update', async (event, id, data) => {
   return profileStore.updateProfile(id, data);
@@ -325,7 +319,7 @@ ipcMain.handle('trash:get-all', async () => {
 });
 
 ipcMain.handle('trash:restore', async (event, ids) => {
-  return profileStore.restoreProfiles(ids);
+  return withProfileCreation(() => profileStore.restoreProfiles(ids));
 });
 
 ipcMain.handle('trash:delete', async (event, ids) => {
@@ -366,7 +360,7 @@ ipcMain.handle('proxy:check', async (event, id) => {
 });
 
 ipcMain.handle('profiles:clone', async (event, id, options) => {
-  return profileStore.cloneProfile(id, options);
+  return withProfileCreation(() => profileStore.cloneProfile(id, options));
 });
 
 ipcMain.handle('profiles:open-folder', async (event, id) => {
@@ -652,6 +646,7 @@ ipcMain.handle('profiles:export', async (event, profileIds, targetDir, format) =
 
 // Import Profiles IPC (Chuẩn Hình ảnh người dùng)
 ipcMain.handle('profiles:import', async (event, options) => {
+  await withProfileCreation(() => undefined);
   try {
     return profileStore.importProfiles(options || {}, (progress) => {
       try {
@@ -989,7 +984,7 @@ function findAutomateEditorInstallation() {
         const electronCli = path.join(dir, 'node_modules', 'electron', 'cli.js');
         const electronExe = path.join(dir, 'node_modules', 'electron', 'dist', 'electron.exe');
         if (fs.existsSync(electronCli) || fs.existsSync(electronExe)) {
-          return { installed: true, path: dir, executable: electronExe || electronCli, type: 'electron' };
+          return { installed: true, path: dir, executable: fs.existsSync(electronExe) ? electronExe : electronCli, type: 'electron' };
         }
 
         // 6. Thư mục tồn tại kèm package.json
@@ -1045,47 +1040,7 @@ ipcMain.handle('automation:set-path', async (event, customPath) => {
 
 ipcMain.handle('automation:launch', async () => {
   const info = findAutomateEditorInstallation();
-  if (!info.installed) {
-    return { success: false, error: 'Chưa cài đặt SV Browser Automate Editor' };
-  }
-
-  try {
-    const dir = info.path;
-    const batPath = path.join(dir, 'Chay_Phan_Mem.bat');
-    const electronExe = path.join(dir, 'node_modules', 'electron', 'dist', 'electron.exe');
-
-    if (info.type === 'exe' && info.executable && fs.existsSync(info.executable)) {
-      const child = spawn(info.executable, [], {
-        cwd: path.dirname(info.executable),
-        detached: true,
-        stdio: 'ignore'
-      });
-      child.unref();
-      return { success: true, path: dir, executable: info.executable };
-    } else if (fs.existsSync(batPath)) {
-      const child = spawn('cmd.exe', ['/c', 'start', '""', batPath], {
-        cwd: dir,
-        detached: true,
-        stdio: 'ignore',
-        shell: false
-      });
-      child.unref();
-      return { success: true, path: dir, executable: batPath };
-    } else if (fs.existsSync(electronExe)) {
-      const child = spawn(electronExe, ['.'], {
-        cwd: dir,
-        detached: true,
-        stdio: 'ignore'
-      });
-      child.unref();
-      return { success: true, path: dir, executable: electronExe };
-    } else {
-      return { success: false, error: 'Không tìm thấy file thực thi phù hợp trong thư mục.' };
-    }
-  } catch (err) {
-    console.error('Lỗi khi mở SV Browser Automate Editor:', err);
-    return { success: false, error: err.message };
-  }
+  return require('./automateLauncher').launchAutomateEditor(info, { openPath: file => shell.openPath(file) });
 });
 
 ipcMain.handle('automation:open-folder', async () => {

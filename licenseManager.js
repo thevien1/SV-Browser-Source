@@ -301,13 +301,8 @@ class LicenseManager {
     let isExpired = false;
 
     // Kiểm tra xem có phải bản quyền Vĩnh viễn (Lifetime) không
-    const isLifetime = (
-      stored.payload?.type === 'lifetime' ||
-      stored.payload?.days === 0 ||
-      stored.expiresAt === 0 ||
-      stored.expiresAt === null ||
-      stored.expiresAt === undefined
-    );
+    const licenseType = String(stored.serverLicenseType || stored.payload?.type || '').toLowerCase();
+    const isLifetime = licenseType === 'lifetime';
 
     if (isLifetime) {
       // Vĩnh viễn thì không cần trừ, vô hạn thời gian
@@ -352,7 +347,8 @@ class LicenseManager {
       isBlocked: !!stored.isBlocked,
       key: stored.key || '',
       customerName: stored.payload?.name || 'Khách hàng',
-      type: isLifetime ? 'Vĩnh viễn' : (stored.payload?.days ? `${stored.payload.days} Ngày` : (stored.payload?.type || 'Có thời hạn')),
+      licenseType, isLifetime, profileLimit: isLifetime ? null : 20, unlimitedProfiles: isLifetime,
+      type: isLifetime ? 'Vĩnh viễn' : (stored.payload?.type === licenseType && stored.payload?.days > 0 ? `${stored.payload.days} Ngày` : ({trial:'Dùng thử',monthly:'Có thời hạn (Tháng)','6months':'Có thời hạn (6 tháng)'}[licenseType] || 'Có thời hạn')),
       maxMachines: stored.payload?.max || 1,
       activeMachinesCount: (stored.activatedHwids && stored.activatedHwids.length) ? stored.activatedHwids.length : 1,
       daysLeft: daysLeftStr,
@@ -398,6 +394,7 @@ class LicenseManager {
         this.serverBlocks.delete(stored.key);
         const data = decision.data;
         const license = data.license || data;
+        if (typeof license.type === 'string') stored.serverLicenseType = license.type.toLowerCase();
         if (license.expiresAt !== undefined) stored.expiresAt = license.expiresAt ? new Date(license.expiresAt).getTime() : 0;
         if (data.payload && typeof data.payload === 'object') stored.payload = { ...stored.payload, ...data.payload };
         stored.isBlocked = false;
@@ -516,7 +513,7 @@ class LicenseManager {
     const payload = { ...(verified.valid ? verified.payload : {}), type: license.type || verified.payload?.type || 'monthly',
       days: expiresAt > 0 ? Math.ceil((expiresAt - now) / 86400000) : 0,
       max: license.maxMachines || 1, hwids: [currentHwid], name: license.customerName || this.getMachineName(), created: now };
-    const stored = { key: cleanKey, payload, activatedHwids: [currentHwid], currentHwid, activatedAt: now,
+    const stored = { key: cleanKey, payload, serverLicenseType: license.type || payload.type, activatedHwids: [currentHwid], currentHwid, activatedAt: now,
       expiresAt, lastCheck: now, serverSynced: true, serverUrl: this.serverUrl, isBlocked: false };
     this._saveLicense(stored);
     return { valid: true, serverConnected: true, message: decision.data.message || 'Kích hoạt bản quyền thành công!', license: this.getLicenseStatus(stored) };

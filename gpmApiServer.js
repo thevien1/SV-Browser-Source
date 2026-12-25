@@ -130,6 +130,7 @@ class GpmApiServer {
         if (pathname.includes('/profile') || pathname.includes('/browser') || pathname.includes('/group') || pathname.includes('/prox') || pathname.includes('/extens')) {
           if (this.licenseManager) {
             const lic = await this.licenseManager.checkStatus();
+            this.profileStore.setLicenseStatus?.(lic || { isActivated: false });
             if (!lic || !lic.isActivated || lic.isExpired) {
               return sendJson(403, {
                 success: false,
@@ -1174,7 +1175,7 @@ class GpmApiServer {
           sender: 'SV Browser v5.0.8-stable'
         });
       } catch (err) {
-        sendJson(500, { success: false, data: null, message: err.message, sender: 'SV Browser v5.0.8-stable' });
+        sendJson(err.statusCode || 500, { success: false, data: null, code: err.code, profileLimit: err.profileLimit, currentProfiles: err.currentProfiles, message: err.message, sender: 'SV Browser v5.0.8-stable' });
       }
     });
 

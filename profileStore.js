@@ -648,7 +648,14 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
     };
   }
 
+  setLicenseStatus(status) { this.profileLicenseStatus = status; }
+
+  assertProfileCapacity(count = 1) {
+    require('./profileQuota').assertProfileCapacity(this.profileLicenseStatus, this.profiles.length, count);
+  }
+
   createProfile(data) {
+    this.assertProfileCapacity();
     data={...data,id:data.id||this.generateUuid()};
     data=require('./profileConfig').applyBrowserDefaults(data,this.settings);
     require('./profileConfig').validateProfile(data);
@@ -722,6 +729,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
   }
 
   batchCreate(options) {
+    this.assertProfileCapacity(options.count === undefined ? 5 : Number(options.count));
     const {
       count = 5,
       namePrefix = 'New profile',
@@ -803,6 +811,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
     if (!original) return null;
 
     const count = Math.max(1, parseInt(options.count, 10) || 1);
+    this.assertProfileCapacity(count);
     const proxies = Array.isArray(options.proxies) ? options.proxies : [];
     const storagePath = this.settings.localStoragePath || this.localStorageDefault;
 
@@ -1238,6 +1247,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
 
   restoreProfiles(ids) {
     if (!Array.isArray(ids) || ids.length === 0) return { success: false, count: 0 };
+    this.assertProfileCapacity(new Set(ids.filter(id => this.trash.some(p => p.id === id) && !this.profiles.some(p => p.id === id))).size);
     let restoredCount = 0;
 
     ids.forEach(id => {
@@ -1581,6 +1591,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
    * Tạo 1 profile hoàn chỉnh trong hệ thống từ một thư mục profile nguồn
    */
   createImportedProfile(srcDir, profileName, targetGroup, meta = {}) {
+    this.assertProfileCapacity();
     const storagePath = this.settings.localStoragePath || this.localStorageDefault;
     const newId = this.generateUuid();
     const destDir = path.join(storagePath, newId);
@@ -1944,6 +1955,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
             }
           }
         } catch (err) {
+          if (['PROFILE_LIMIT_REACHED', 'LICENSE_REQUIRED'].includes(err.code)) throw err;
           console.error(`Lỗi giải nén/import zip ${zipFile}:`, err);
         } finally {
           try {
