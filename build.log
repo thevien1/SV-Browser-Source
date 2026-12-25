@@ -1,0 +1,180 @@
+CandidateCDHash sha256=b2944540add6bc172fc2ea40021d6a5d17d3e007
+CandidateCDHashFull sha256=b2944540add6bc172fc2ea40021d6a5d17d3e007bb0c6abda9b0a8ba1552b3fc
+Hash choices=sha256
+CMSDigest=b2944540add6bc172fc2ea40021d6a5d17d3e007bb0c6abda9b0a8ba1552b3fc
+CMSDigestType=2
+Executable Segment base=0
+Executable Segment limit=8192
+Executable Segment flags=0x1
+Page size=4096
+CDHash=b2944540add6bc172fc2ea40021d6a5d17d3e007
+Signature=adhoc
+Info.plist entries=32
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=94
+Internal requirements count=0 size=12
+PASS x64 ad-hoc signature; identity="-", hardenedRuntime=false, notarize=false
+PASS: packaged Mac sidebar logo decodes from renderer assets with rounded corners.
+PASS: packaged macOS x64 app opens, preload bridge works, profile table and version render.
+
+> sv-browser@1.0.95 build:mac:arm64
+> node scripts/build-protected.js --mac --no-bump --arm64 --reuse-icons
+
+====================================================
+  SV BROWSER - BẮT ĐẦU ĐÓNG GÓI & BẢO VỆ MÃ NGUỒN  
+====================================================
+
+[Phiên bản mới]: Tự động tăng phiên bản: v1.0.95 -> v1.0.95
+
+[Bước 1/4] Chuẩn bị thư mục staging & xóa sạch bản build cũ trong dist...
+
+[Bước 2/4] Đang mã hóa bảo vệ toàn bộ mã nguồn Backend...
+  ✓ Đã mã hóa bảo vệ: main.js
+  ✓ Đã mã hóa bảo vệ: activityStore.js
+  ✓ Đã mã hóa bảo vệ: macBrowser.js
+  ✓ Đã mã hóa bảo vệ: macArchitecture.js
+  ✓ Đã mã hóa bảo vệ: macMullvadLifecycle.js
+  ✓ Đã mã hóa bảo vệ: macUpdates.js
+  ✓ Đã mã hóa bảo vệ: macIcons.js
+  ✓ Đã mã hóa bảo vệ: coreCatalog.js
+  ✓ Đã mã hóa bảo vệ: appUpdater.js
+  ✓ Đã mã hóa bảo vệ: driverStorage.js
+  ✓ Đã mã hóa bảo vệ: licenseManager.js
+  ✓ Đã mã hóa bảo vệ: licensePolicy.js
+  ✓ Đã mã hóa bảo vệ: browserLauncher.js
+  ✓ Đã mã hóa bảo vệ: profileStore.js
+  ✓ Đã mã hóa bảo vệ: profileQuota.js
+  ✓ Đã mã hóa bảo vệ: automateLauncher.js
+  ✓ Đã mã hóa bảo vệ: proxyStore.js
+  ✓ Đã mã hóa bảo vệ: proxyChecker.js
+  ✓ Đã mã hóa bảo vệ: proxyConnection.js
+  ✓ Đã mã hóa bảo vệ: profileConfig.js
+  ✓ Đã mã hóa bảo vệ: profileRuntime.js
+  ✓ Đã mã hóa bảo vệ: windowGeometry.js
+  ✓ Đã mã hóa bảo vệ: geckoRuntime.js
+  ✓ Đã mã hóa bảo vệ: extensionStore.js
+  ✓ Đã mã hóa bảo vệ: gpmApiServer.js
+  ✓ Đã mã hóa bảo vệ: apiDocsTemplate.js
+  ✓ Đã mã hóa bảo vệ: appGuideTemplate.js
+  ✓ Đã mã hóa bảo vệ: driverDownloader.js
+  ✓ Đã mã hóa bảo vệ: driverIconManager.js
+  ✓ Đã mã hóa bảo vệ: taskbarManager.js
+  ✓ Đã mã hóa bảo vệ: iconGenerator.js
+  ✓ Đã mã hóa bảo vệ: preload.js
+
+[Bước 2b/4] Đang mã hóa bảo vệ toàn bộ mã nguồn Frontend (src)...
+  ✓ Đã mã hóa bảo vệ: src/app.js
+  ✓ Đã sao chép tài nguyên: src/assets/brand.png
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/brave.svg
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/chrome.svg
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/edge.svg
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/firefox.svg
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/mullvad.png
+  ✓ Đã sao chép tài nguyên: src/assets/browsers/opera.svg
+  ✓ Đã mã hóa bảo vệ: src/branding.js
+  ✓ Đã mã hóa bảo vệ: src/components/ActivityView.js
+  ✓ Đã mã hóa bảo vệ: src/components/ExtensionsView.js
+  ✓ Đã mã hóa bảo vệ: src/components/Feedback.js
+  ✓ Đã mã hóa bảo vệ: src/components/GroupsView.js
+  ✓ Đã mã hóa bảo vệ: src/components/Modals.js
+  ✓ Đã mã hóa bảo vệ: src/components/PlaceholderView.js
+  ✓ Đã mã hóa bảo vệ: src/components/PrettySelect.js
+  ✓ Đã mã hóa bảo vệ: src/components/ProfilesView.js
+  ✓ Đã mã hóa bảo vệ: src/components/ProxyView.js
+  ✓ Đã mã hóa bảo vệ: src/components/SettingsView.js
+  ✓ Đã mã hóa bảo vệ: src/components/Sidebar.js
+  ✓ Đã mã hóa bảo vệ: src/components/Titlebar.js
+  ✓ Đã mã hóa bảo vệ: src/components/TrashView.js
+  ✓ Đã mã hóa bảo vệ: src/components/UIIcons.js
+  ✓ Đã sao chép tài nguyên: src/controls.css
+  ✓ Đã mã hóa bảo vệ: src/data/browserIcons.js
+  ✓ Đã mã hóa bảo vệ: src/data/countries.js
+  ✓ Đã sao chép tài nguyên: src/index.html
+  ✓ Đã sao chép tài nguyên: src/style.css
+  ✓ Đã sao chép tài nguyên: src/workspace.css
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+
+added 23 packages in 2s
+
+[Bước 3/4] Cấu hình Electron Builder đóng gói...
+  -> Thư mục drivers/ (1.2GB) được giữ ngoài gói để bộ cài siêu nhẹ (~80MB)
+     (Người dùng có thể tải driver tự động qua nút bấm trong ứng dụng hoặc copy thư mục drivers cạnh file .exe)
+
+[Bước 4/4] Bắt đầu đóng gói Windows (.exe)... Vui lòng đợi trong giây lát...
+  • electron-builder  version=26.15.3 os=24.6.0
+  • loaded configuration  file=package.json ("build" field)
+  • executing @electron/rebuild  electronVersion=44.3.0 arch=arm64 buildFromSource=false workspaceRoot=/Users/runner/work/SV-Browser-Source/SV-Browser-Source projectDir=./ appDir=dist-build-staging
+  • installing native dependencies  arch=arm64
+  • completed installing native dependencies
+  • packaging       platform=darwin arch=arm64 electron=44.3.0 appOutDir=dist-mac/arm64/mac-arm64
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=/Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/mac-arm64
+  • searching for node modules  pm=npm searchDir=/Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-build-staging
+  • duplicate dependency references  dependencies=["debug@4.4.3","socks@2.8.11"]
+  • signing         file=dist-mac/arm64/mac-arm64/SV Browser.app platform=darwin type=distribution identityName=- identityHash=none provisioningProfile=none
+  • skipped macOS notarization  reason=`notarize` options were set explicitly `false`
+  • building        target=macOS zip arch=arm64 file=dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.zip
+  • building        target=DMG arch=arm64 file=dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.dmg
+  • building block map  blockMapFile=dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.dmg.blockmap
+  • building block map  blockMapFile=dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.zip.blockmap
+
+====================================================
+  ĐÓNG GÓI HOÀN TẤT THÀNH CÔNG!                      
+====================================================
+  -> Tạo thành công: /Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.dmg.blockmap
+  -> Tạo thành công: /Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.dmg
+  -> Tạo thành công: /Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.zip.blockmap
+  -> Tạo thành công: /Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/SV-Browser-1.0.95-mac-arm64.zip
+
+Đang dọn dẹp thư mục staging...
+Tổng thời gian thực thi: 167s
+Executable=/Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/arm64/mac-arm64/SV Browser.app/Contents/MacOS/SV Browser
+Identifier=com.svbrowser.app
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=618 flags=0x2(adhoc) hashes=9+7 location=embedded
+VersionPlatform=1
+VersionMin=851968
+VersionSDK=1705216
+Hash type=sha256 size=32
+CandidateCDHash sha256=b6470f3c8a8f2fcb2d995c21e5970fc1340ca637
+CandidateCDHashFull sha256=b6470f3c8a8f2fcb2d995c21e5970fc1340ca637cc9d34e3f2edf7a5544b42fb
+Hash choices=sha256
+CMSDigest=b6470f3c8a8f2fcb2d995c21e5970fc1340ca637cc9d34e3f2edf7a5544b42fb
+CMSDigestType=2
+Executable Segment base=0
+Executable Segment limit=16384
+Executable Segment flags=0x1
+Page size=4096
+CDHash=b6470f3c8a8f2fcb2d995c21e5970fc1340ca637
+Signature=adhoc
+Info.plist entries=32
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=94
+Internal requirements count=0 size=12
+PASS arm64 ad-hoc signature; identity="-", hardenedRuntime=false, notarize=false
+PASS branding/rounded alpha, checkbox, copy success/failure toast, auto-dismiss, confirmation/cancel, prompt, custom alert; profile time/sort unchanged: {"success":true,"brandLoaded":true,"rounded":true,"launches":2,"reads":4,"tagsUpdatedAt":"2026-12-12T10:02:03.000Z"}
+PASS ARM64 cross-package: version, packaged quota/launcher modules, renderer logo and interactions. ARM64 native execution not performed on Intel.
+Executable=/Users/runner/work/SV-Browser-Source/SV-Browser-Source/dist-mac/x64/mac/SV Browser.app/Contents/MacOS/SV Browser
+Identifier=com.svbrowser.app
+Format=app bundle with Mach-O thin (x86_64)
+CodeDirectory v=20400 size=458 flags=0x2(adhoc) hashes=4+7 location=embedded
+VersionPlatform=1
+VersionMin=851968
+VersionSDK=1705216
+Hash type=sha256 size=32
+CandidateCDHash sha256=b2944540add6bc172fc2ea40021d6a5d17d3e007
+CandidateCDHashFull sha256=b2944540add6bc172fc2ea40021d6a5d17d3e007bb0c6abda9b0a8ba1552b3fc
+Hash choices=sha256
+CMSDigest=b2944540add6bc172fc2ea40021d6a5d17d3e007bb0c6abda9b0a8ba1552b3fc
+CMSDigestType=2
+Executable Segment base=0
+Executable Segment limit=8192
+Executable Segment flags=0x1
+Page size=4096
+CDHash=b2944540add6bc172fc2ea40021d6a5d17d3e007
+Signature=adhoc
+Info.plist entries=32
+TeamIdentifier=not set
+Sealed Resources version=2 rules=13 files=94
+Internal requirements count=0 size=12
+PASS x64 ad-hoc signature; identity="-", hardenedRuntime=false, notarize=false
