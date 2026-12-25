@@ -5,8 +5,26 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: macos-release-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cancel superseded builds of the same branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for RUN in $(gh api "repos/$GH_REPO/actions/workflows/build-macos.yml/runs?branch=$GITHUB_REF_NAME&per_page=100" --jq '.workflow_runs[] | select(.id < (env.GITHUB_RUN_ID | tonumber) and (.status == "queued" or .status == "in_progress")) | .id'); do
+            gh run cancel "$RUN" --repo "$GH_REPO" || true
+          done
   build:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -120,4 +138,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release edit "mac-v${VERSION}" --draft=false
+          gh release edit "mac-v${VERSION}" --target "$GITHUB_SHA" --draft=false
