@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   checkProxy: (id) => ipcRenderer.invoke('profiles:check-proxy', id),
   testProxyString: (proxyStr, proxyType, proxyChangeUrl) => ipcRenderer.invoke('proxy:test-string', proxyStr, proxyType, proxyChangeUrl),
   exportProfiles: (profileIds, targetDir, format) => ipcRenderer.invoke('profiles:export', profileIds, targetDir, format),
+  cancelExport: () => ipcRenderer.invoke('profiles:cancel-export'),
   onExportProgress: (callback) => {
     const handler = (event, data) => callback(data);
     ipcRenderer.on('profiles:export-progress', handler);

@@ -982,15 +982,19 @@ export class ProfilesViewComponent {
     const btnCancelExport = this.container.querySelector('#btn-cancel-export-profiles');
     const btnSubmitExport = this.container.querySelector('#btn-submit-export-profiles');
 
+    let exportInProgress = false;
     const closeExportModal = () => {
       if (modalExportProfiles) modalExportProfiles.classList.remove('active');
     };
 
-    modalExportProfiles?.addEventListener('click', (e) => {
-      if (e.target === modalExportProfiles) closeExportModal();
-    });
-    btnCloseExport?.addEventListener('click', closeExportModal);
-    btnCancelExport?.addEventListener('click', closeExportModal);
+    const requestCloseExport = async () => {
+      if (!exportInProgress) { closeExportModal(); return; }
+      if (exportFooterText) exportFooterText.innerText = 'Đang hủy export...';
+      await window.api?.cancelExport?.();
+    };
+    modalExportProfiles?.addEventListener('click', e => { if (e.target === modalExportProfiles) requestCloseExport(); });
+    btnCloseExport?.addEventListener('click', requestCloseExport);
+    btnCancelExport?.addEventListener('click', requestCloseExport);
 
     const updateFormatButtons = () => {
       if (exportFormat === 'folder') {
@@ -1092,6 +1096,8 @@ export class ProfilesViewComponent {
       }
 
       try {
+        exportInProgress = true;
+        for (const el of [btnFmtFolder, btnFmtZip, btnBrowseExport, inputExportPath]) if (el) el.disabled = true;
         btnSubmitExport.disabled = true;
         btnSubmitExport.innerText = 'Đang export...';
         if (exportProgressContainer) exportProgressContainer.style.display = 'block';
@@ -1110,12 +1116,15 @@ export class ProfilesViewComponent {
             alert(`Export thành công ${res.count} profile vào:\n${res.filePath || targetDir}`);
             closeExportModal();
           } else {
-            alert('Lỗi export: ' + (res?.message || 'Không rõ nguyên nhân'));
+            if (res?.cancelled) { closeExportModal(); window.showGlobalToast?.('Đã hủy export.'); }
+            else alert('Lỗi export: ' + (res?.message || 'Không rõ nguyên nhân'));
           }
         }
       } catch (err) {
         alert('Lỗi khi export profiles: ' + err.message);
       } finally {
+        exportInProgress = false;
+        for (const el of [btnFmtFolder, btnFmtZip, btnBrowseExport, inputExportPath]) if (el) el.disabled = false;
         btnSubmitExport.disabled = false;
         btnSubmitExport.innerText = 'Export';
         resetExportProgress();

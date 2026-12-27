@@ -375,6 +375,8 @@ class BrowserLauncher extends EventEmitter {
    * Khởi chạy profile với các tham số Antidetect chính xác theo GPMLogin Global
    */
   async launchProfile(profileOrId, profileIndex = null, options = {}) {
+    const exportId = typeof profileOrId === 'string' ? profileOrId : profileOrId?.id;
+    if (this.profileStore?.isProfileExporting?.(exportId)) return { success: false, error: 'Profile đang được export. Vui lòng chờ hoàn tất hoặc hủy export trước khi mở.' };
     let profile = profileOrId;
     if (typeof profileOrId === 'string') {
       if (this.profileStore) {

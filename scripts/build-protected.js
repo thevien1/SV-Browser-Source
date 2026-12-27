@@ -180,6 +180,7 @@ async function run() {
     'licensePolicy.js',
     'browserLauncher.js',
     'profileStore.js',
+    'profileExport.js',
     'profileQuota.js',
     'automateLauncher.js',
     'proxyStore.js',

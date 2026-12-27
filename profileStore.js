@@ -1682,175 +1682,18 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
    * @param {'zip'|'folder'} format - Định dạng export
    */
   exportProfiles(profileIds, targetDir, format = 'zip', onProgress = null) {
-    if (!Array.isArray(profileIds) || profileIds.length === 0 || !targetDir) {
-      return { success: false, message: 'Tham số không hợp lệ hoặc chưa chọn profile' };
-    }
-
-    const storagePath = this.settings.localStoragePath || this.localStorageDefault;
-    if (!fs.existsSync(targetDir)) {
-      try { fs.mkdirSync(targetDir, { recursive: true }); } catch (e) {}
-    }
-
-    const timeStamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    let exportedCount = 0;
-    const total = profileIds.length;
-
-    const report = (percent, name, status) => {
-      if (typeof onProgress === 'function') {
-        try {
-          onProgress({
-            current: exportedCount,
-            total,
-            percent: Math.min(100, Math.max(0, Math.round(percent))),
-            name: name || '',
-            status: status || ''
-          });
-        } catch (e) {}
-      }
-    };
-
-    report(0, '', 'Đang chuẩn bị export...');
-
-    if (format === 'zip') {
-      // 1. Tạo 1 file ZIP DUY NHẤT chứa toàn bộ profiles đã chọn
-      const zipFileName = `SVBrowser_Profiles_${timeStamp}_${randomSuffix}.zip`;
-      const destZipPath = path.join(targetDir, zipFileName);
-      const tempStagingDir = path.join(os.tmpdir(), 'sv_export_staging_' + crypto.randomUUID());
-
-      try {
-        fs.mkdirSync(tempStagingDir, { recursive: true });
-
-        const exportMetadata = [];
-        const usedNames = new Set();
-
-        for (let i = 0; i < profileIds.length; i++) {
-          const id = profileIds[i];
-          const profile = this.getProfile(id);
-          if (!profile) continue;
-
-          const pName = profile.name || id;
-          const currentPct = Math.round(((i + 1) / total) * 75);
-          report(currentPct, pName, `Đang xử lý ${i + 1}/${total}: ${pName}`);
-
-          const profileDir = profile.profilePath || path.join(storagePath, id);
-          let safeName = (profile.name || id).replace(/[\\/:*?"<>|]/g, '_').trim();
-          if (usedNames.has(safeName.toLowerCase())) {
-            safeName = `${safeName}_${id.substring(0, 5)}`;
-          }
-          usedNames.add(safeName.toLowerCase());
-
-          const destProfileDir = path.join(tempStagingDir, safeName);
-          if (fs.existsSync(profileDir)) {
-            fs.cpSync(profileDir, destProfileDir, { recursive: true, force: true });
-          } else {
-            fs.mkdirSync(destProfileDir, { recursive: true });
-          }
-
-          this.writeProfileInfoTxt(profile, destProfileDir);
-          try {
-            fs.writeFileSync(path.join(destProfileDir, 'profile_info.json'), JSON.stringify(profile, null, 2), 'utf8');
-          } catch (e) {}
-
-          exportMetadata.push(profile);
-          exportedCount++;
-        }
-
-        // Ghi file metadata ở thư mục gốc của file zip
-        fs.writeFileSync(path.join(tempStagingDir, 'profiles_export.json'), JSON.stringify(exportMetadata, null, 2), 'utf8');
-
-        // Đồng bộ và giải mã khóa phiên đăng nhập (Cookies/Sessions) cho máy khác
-        report(80, '', 'Đang đồng bộ khóa phiên đăng nhập (Cookies/Sessions)...');
-        this.exportProfileDpapiKeys(tempStagingDir);
-
-        report(85, '', 'Đang nén file ZIP (Zipping)...');
-
-        // Nén toàn bộ staging vào đúng 1 file ZIP duy nhất
-        try {
-          execSync(`powershell -Command "Compress-Archive -Path '${tempStagingDir}\\*' -DestinationPath '${destZipPath}' -Force"`, { stdio: 'ignore' });
-        } catch (zipErr) {
-          execSync(`tar -acf "${destZipPath}" -C "${tempStagingDir}" .`, { stdio: 'ignore' });
-        }
-
-        report(100, '', 'Hoàn thành export!');
-
-        return {
-          success: true,
-          count: exportedCount,
-          filePath: destZipPath,
-          message: `Đã export thành công ${exportedCount} profile vào file zip:\n${destZipPath}`
-        };
-      } catch (err) {
-        console.error('Lỗi export zip:', err);
-        return { success: false, message: err.message };
-      } finally {
-        try {
-          if (fs.existsSync(tempStagingDir)) fs.rmSync(tempStagingDir, { recursive: true, force: true });
-        } catch (e) {}
-      }
-    } else {
-      // 2. Export dạng Thư mục
-      const folderName = `SVBrowser_Profiles_Export_${timeStamp}`;
-      const destExportDir = path.join(targetDir, folderName);
-
-      try {
-        fs.mkdirSync(destExportDir, { recursive: true });
-
-        const exportMetadata = [];
-        const usedNames = new Set();
-
-        for (let i = 0; i < profileIds.length; i++) {
-          const id = profileIds[i];
-          const profile = this.getProfile(id);
-          if (!profile) continue;
-
-          const pName = profile.name || id;
-          const currentPct = Math.round(((i + 1) / total) * 95);
-          report(currentPct, pName, `Đang export ${i + 1}/${total}: ${pName}`);
-
-          const profileDir = profile.profilePath || path.join(storagePath, id);
-          let safeName = (profile.name || id).replace(/[\\/:*?"<>|]/g, '_').trim();
-          if (usedNames.has(safeName.toLowerCase())) {
-            safeName = `${safeName}_${id.substring(0, 5)}`;
-          }
-          usedNames.add(safeName.toLowerCase());
-
-          const destProfileDir = path.join(destExportDir, safeName);
-          if (fs.existsSync(profileDir)) {
-            fs.cpSync(profileDir, destProfileDir, { recursive: true, force: true });
-          } else {
-            fs.mkdirSync(destProfileDir, { recursive: true });
-          }
-
-          this.writeProfileInfoTxt(profile, destProfileDir);
-          try {
-            fs.writeFileSync(path.join(destProfileDir, 'profile_info.json'), JSON.stringify(profile, null, 2), 'utf8');
-          } catch (e) {}
-
-          exportMetadata.push(profile);
-          exportedCount++;
-        }
-
-        fs.writeFileSync(path.join(destExportDir, 'profiles_export.json'), JSON.stringify(exportMetadata, null, 2), 'utf8');
-
-        // Đồng bộ và giải mã khóa phiên đăng nhập (Cookies/Sessions) cho máy khác
-        report(98, '', 'Đang đồng bộ khóa phiên đăng nhập (Cookies/Sessions)...');
-        this.exportProfileDpapiKeys(destExportDir);
-
-        report(100, '', 'Hoàn thành export!');
-
-        return {
-          success: true,
-          count: exportedCount,
-          filePath: destExportDir,
-          message: `Đã export thành công ${exportedCount} profile vào thư mục:\n${destExportDir}`
-        };
-      } catch (err) {
-        console.error('Lỗi export folder:', err);
-        return { success: false, message: err.message };
-      }
-    }
+    if (this._exportJob) return Promise.resolve({ success: false, message: 'Đang export profile khác. Vui lòng chờ hoặc hủy tác vụ hiện tại.' });
+    if (!Array.isArray(profileIds) || !profileIds.length || !targetDir || !['zip','folder'].includes(format)) return Promise.resolve({ success: false, message: 'Thông tin export không hợp lệ.' });
+    const profiles = [...new Set(profileIds)].map(id => this.getProfile(id));
+    if (profiles.some(p => !p)) return Promise.resolve({ success: false, message: 'Có profile không còn tồn tại. Hãy tải lại danh sách.' });
+    const controller = new AbortController();
+    this._exportJob = { controller, ids: new Set(profileIds) };
+    const storage = this.settings.localStoragePath || this.localStorageDefault;
+    return Promise.resolve().then(() => require('./profileExport').startExport({ profiles: profiles.map(profile => ({ profile, source: profile.profilePath || path.join(storage, profile.id) })), targetDir, format, helperPath: this.getDpapiHelperPath(), resourceBase: process.resourcesPath || __dirname }, onProgress, controller.signal)).finally(() => { this._exportJob = null; });
   }
+
+  cancelExport() { this._exportJob?.controller.abort(); return { success: true }; }
+  isProfileExporting(id) { return Boolean(this._exportJob?.ids.has(id)); }
 
   /**
    * Import profiles từ Thư mục hoặc file Zip (Chuẩn Hình 2 người dùng)
@@ -1909,7 +1752,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
             const total = exportMetaList.length;
             for (let idx = 0; idx < total; idx++) {
               const item = exportMetaList[idx];
-              const safeName = (item.name || item.id).replace(/[\\/:*?"<>|]/g, '_').trim();
+              const safeName = item.exportFolder && typeof item.exportFolder === 'string' && path.basename(item.exportFolder) === item.exportFolder && !['.','..'].includes(item.exportFolder) ? item.exportFolder : (item.name || item.id).replace(/[\\/:*?"<>|]/g, '_').trim();
               let profileSrc = path.join(tempDir, safeName);
               if (!fs.existsSync(profileSrc)) {
                 profileSrc = path.join(tempDir, item.id);
@@ -1983,7 +1826,7 @@ Thời gian tạo: ${new Date(p.createdAt || Date.now()).toLocaleString('vi-VN')
         const total = exportMetaList.length;
         for (let idx = 0; idx < total; idx++) {
           const item = exportMetaList[idx];
-          const safeName = (item.name || item.id).replace(/[\\/:*?"<>|]/g, '_').trim();
+          const safeName = item.exportFolder && typeof item.exportFolder === 'string' && path.basename(item.exportFolder) === item.exportFolder && !['.','..'].includes(item.exportFolder) ? item.exportFolder : (item.name || item.id).replace(/[\\/:*?"<>|]/g, '_').trim();
           let profileSrc = path.join(cleanPath, safeName);
           if (!fs.existsSync(profileSrc)) {
             profileSrc = path.join(cleanPath, item.id);

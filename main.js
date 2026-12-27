@@ -631,7 +631,9 @@ ipcMain.handle('profiles:import-cookie', async (event, profileId, cookieContent)
 // Export Profiles IPC (Chuẩn Hình 1, 2)
 ipcMain.handle('profiles:export', async (event, profileIds, targetDir, format) => {
   try {
-    return profileStore.exportProfiles(profileIds, targetDir, format, (progress) => {
+    const running = (profileIds || []).filter(id => browserLauncher.getRunningInfo(id));
+    if (running.length) return { success: false, message: 'Vui lòng đóng cửa sổ của ' + running.length + ' profile đang chạy trước khi export để dữ liệu đăng nhập được lưu đầy đủ. Không cần đăng xuất tài khoản.' };
+    return await profileStore.exportProfiles(profileIds, targetDir, format, (progress) => {
       try {
         if (event.sender && !event.sender.isDestroyed()) {
           event.sender.send('profiles:export-progress', progress);
@@ -643,6 +645,8 @@ ipcMain.handle('profiles:export', async (event, profileIds, targetDir, format) =
     return { success: false, message: err.message };
   }
 });
+
+ipcMain.handle('profiles:cancel-export', () => profileStore.cancelExport());
 
 // Import Profiles IPC (Chuẩn Hình ảnh người dùng)
 ipcMain.handle('profiles:import', async (event, options) => {
