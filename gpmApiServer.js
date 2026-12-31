@@ -10,6 +10,10 @@ const { getAppGuideHtml } = require('./appGuideTemplate');
  * Tuân thủ 100% chuẩn GPMLogin Local API specification (https://svbrowser.site/docs#overview)
  * Cung cấp cổng API cục bộ cho các tool tự động hoá (Python, Node.js, C#, Selenium, Puppeteer, Playwright)
  */
+function normalizeApiTags(value) {
+ const items=Array.isArray(value)?value:typeof value==='string'?value.split(/[,;]+/):[];
+ return [...new Set(items.map(tag=>typeof tag==='string'?tag:typeof tag==='object'&&tag?tag.name||tag.id||'':'').map(tag=>String(tag).trim()).filter(Boolean))];
+}
 class GpmApiServer {
   constructor(profileStore, browserLauncher, port = 8725, allowRemote = false, licenseManager = null, extensionStore = null) {
     this.profileStore = profileStore;
@@ -469,7 +473,7 @@ class GpmApiServer {
               websocket_debugging_url: runInfo ? runInfo.websocket_debugging_url : null,
               created_at: typeof p.createdAt === 'number' ? new Date(p.createdAt).toISOString() : (p.createdAt || new Date().toISOString()),
               updated_at: typeof p.updatedAt === 'number' ? new Date(p.updatedAt).toISOString() : (p.updatedAt || new Date().toISOString()),
-              tags: Array.isArray(p.tags) ? p.tags : []
+              tags: normalizeApiTags(p.tags)
             };
           });
 
@@ -554,7 +558,7 @@ class GpmApiServer {
               is_headless: !!this.browserLauncher.runningProfiles.get(p.id)?.isHeadless,
               created_at: typeof p.createdAt === 'number' ? new Date(p.createdAt).toISOString() : (p.createdAt || new Date().toISOString()),
               updated_at: typeof p.updatedAt === 'number' ? new Date(p.updatedAt).toISOString() : (p.updatedAt || new Date().toISOString()),
-              tags: Array.isArray(p.tags) ? p.tags : [],
+              tags: normalizeApiTags(p.tags),
               fingerprint: p.fingerprint || this.profileStore.generateFingerprint(p.os, p.browserType, p.version)
             },
             message: 'OK',
@@ -1259,3 +1263,5 @@ class GpmApiServer {
 }
 
 module.exports = GpmApiServer;
+
+module.exports.normalizeApiTags=normalizeApiTags;
