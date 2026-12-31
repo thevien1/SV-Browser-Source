@@ -1,4 +1,4 @@
 status=success
-arch=x64
+arch=arm64
 commit=a1f87032433d2785f8ff7d9ff518b4bc58d32a89
 run=https://github.com/thevien1/SV-Browser-Source/actions/runs/52894660400
